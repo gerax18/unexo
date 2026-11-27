@@ -8,6 +8,7 @@ import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
+import Tarjeta from '../../componentes/graficos/Tarjeta';
 import { useToast } from '../../componentes/ToastContext';
 import usePaginaLocal from '../../hooks/usePaginaLocal';
 
@@ -50,12 +51,36 @@ const ETIQUETA_ESTADO = {
     cancelado: 'Cancelado',
 };
 
+/** Ícono de la tarjeta de total según lo que mide, para que cada cifra se reconozca de un vistazo. */
+const ICONOS_TOTAL = [
+    [/matr[ií]cul/i, 'matricula'],
+    [/cupo|alcanz|m[ií]nimo/i, 'alerta'],
+    [/grupo/i, 'modulos'],
+    [/programa/i, 'programa'],
+    [/m[óo]dulo/i, 'modulos'],
+    [/oferta|visible|cat[áa]logo/i, 'catalogo'],
+    [/estudiante|usuario|inscrit/i, 'usuarios'],
+];
+
+function iconoTotal(etiqueta) {
+    for (const [patron, icono] of ICONOS_TOTAL) {
+        if (patron.test(etiqueta)) return icono;
+    }
+    return 'reportes';
+}
+
+/** Lee el número de una celda de porcentaje ya formateada ("85,7 %") para dibujar su barra. */
+function porcentajeNumero(texto) {
+    const n = parseFloat(String(texto).replace('%', '').replace(',', '.').trim());
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null;
+}
+
 /** Los totales y las descargas usan todas las filas: solo se pagina lo que se ve. */
 function SeccionReporte({ seccion, avisoSinDatos }) {
     const pagina = usePaginaLocal(seccion.filas);
 
     return (
-        <div>
+        <section aria-label={seccion.titulo}>
             <h2 className="mb-3 text-lg font-semibold">{seccion.titulo}</h2>
             <TablaDatos
                 caption={seccion.titulo}
@@ -71,9 +96,39 @@ function SeccionReporte({ seccion, avisoSinDatos }) {
                 {pagina.visibles.map((fila, i) => (
                     <tr key={i} className="transition-colors hover:bg-(--color-superficie-2)/60">
                         {fila.map((celda, j) => {
-                            const esNum =
-                                seccion.columnas[j]?.tipo === 'entero' ||
-                                seccion.columnas[j]?.tipo === 'porcentaje';
+                            const tipo = seccion.columnas[j]?.tipo;
+                            const esNum = tipo === 'entero' || tipo === 'porcentaje';
+
+                            if (tipo === 'porcentaje') {
+                                const pct = porcentajeNumero(celda);
+                                return (
+                                    <td key={j} className="px-6 py-4 text-sm">
+                                        <div className="flex flex-col items-end gap-1.5">
+                                            <span className="tabular-nums">{celda}</span>
+                                            {pct !== null && (
+                                                <span
+                                                    className="h-1.5 w-24 overflow-hidden rounded-full"
+                                                    style={{
+                                                        background:
+                                                            'color-mix(in oklab, var(--color-acento) 14%, transparent)',
+                                                    }}
+                                                    role="img"
+                                                    aria-label={`${pct} por ciento`}
+                                                >
+                                                    <span
+                                                        className="block h-full rounded-full transition-[width] duration-300"
+                                                        style={{
+                                                            width: `${Math.max(pct > 0 ? 3 : 0, pct)}%`,
+                                                            background: 'var(--color-acento)',
+                                                        }}
+                                                    />
+                                                </span>
+                                            )}
+                                        </div>
+                                    </td>
+                                );
+                            }
+
                             return (
                                 <td
                                     key={j}
@@ -87,7 +142,7 @@ function SeccionReporte({ seccion, avisoSinDatos }) {
                 ))}
             </TablaDatos>
             <Paginacion meta={pagina.meta} irAPagina={pagina.irAPagina} cambiarTamano={pagina.cambiarTamano} sustantivo="filas" />
-        </div>
+        </section>
     );
 }
 
@@ -210,12 +265,11 @@ export default function Reportes() {
         }
     }
 
+    const puedeDescargar = !cargando && reporte && !aviso;
+
     return (
         <section>
-            <EncabezadoPagina
-                titulo="Reportes"
-                subtitulo={definicion.subtitulo}
-            />
+            <EncabezadoPagina titulo="Reportes" subtitulo={definicion.subtitulo} />
 
             <nav
                 role="tablist"
@@ -364,29 +418,6 @@ export default function Reportes() {
                 </form>
             )}
 
-            {!cargando && reporte && !aviso && (
-                <div className="mb-6 flex flex-wrap gap-3">
-                    <button
-                        type="button"
-                        disabled={descargando !== null}
-                        onClick={() => descargar('pdf')}
-                        className="btn btn-secundario"
-                    >
-                        <Icono nombre="documento" className="h-4 w-4 opacity-70" />
-                        {descargando === 'pdf' ? 'Generando PDF…' : 'Descargar PDF'}
-                    </button>
-                    <button
-                        type="button"
-                        disabled={descargando !== null}
-                        onClick={() => descargar('excel')}
-                        className="btn btn-secundario"
-                    >
-                        <Icono nombre="guardar" className="h-4 w-4 opacity-70" />
-                        {descargando === 'excel' ? 'Generando Excel…' : 'Descargar Excel'}
-                    </button>
-                </div>
-            )}
-
             {aviso && (
                 <p role="alert" className="superficie mb-6 border-(--color-error) p-4 text-sm text-(--color-error)">
                     {aviso}
@@ -397,15 +428,62 @@ export default function Reportes() {
 
             {!cargando && reporte && (
                 <div aria-live="polite" className="space-y-8">
-                    <p className="text-sm text-(--color-texto-suave)">
-                        {reporte.titulo} · generado el {reporte.generado_en}
+                    {/* Cabecera del reporte: título, generación, filtros aplicados y descargas en un solo bloque. */}
+                    <div className="superficie rounded-xl p-6 shadow-sm">
+                        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                            <div className="min-w-0">
+                                <h2 className="text-xl font-semibold tracking-tight">{reporte.titulo}</h2>
+                                <p className="mt-1 text-sm text-(--color-texto-suave)">
+                                    Generado el {reporte.generado_en}
+                                </p>
+                            </div>
+
+                            {puedeDescargar && (
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <button
+                                        type="button"
+                                        disabled={descargando !== null}
+                                        onClick={() => descargar('pdf')}
+                                        className="btn btn-secundario"
+                                    >
+                                        <Icono nombre="documento" className="h-4 w-4 opacity-70" />
+                                        {descargando === 'pdf' ? 'Generando PDF…' : 'Descargar PDF'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={descargando !== null}
+                                        onClick={() => descargar('excel')}
+                                        className="btn btn-secundario"
+                                    >
+                                        <Icono nombre="guardar" className="h-4 w-4 opacity-70" />
+                                        {descargando === 'excel' ? 'Generando Excel…' : 'Descargar Excel'}
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+
                         {reporte.filtros_aplicados?.length > 0 && (
-                            <>
-                                {' · '}
-                                {reporte.filtros_aplicados.map((f) => `${f.etiqueta}: ${f.valor}`).join(' · ')}
-                            </>
+                            <div className="mt-5 flex flex-wrap gap-2 border-t border-(--color-borde) pt-4">
+                                {reporte.filtros_aplicados.map((f) => {
+                                    const sinAplicar = f.valor === 'Todos' || f.valor === 'Todas' || f.valor === 'Sin filtros';
+                                    return (
+                                        <span
+                                            key={f.etiqueta}
+                                            className={
+                                                'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ' +
+                                                (sinAplicar
+                                                    ? 'bg-(--color-superficie-2) text-(--color-texto-suave)'
+                                                    : 'bg-(--color-acento-suave) text-(--color-acento)')
+                                            }
+                                        >
+                                            <span className="opacity-70">{f.etiqueta}:</span>
+                                            {f.valor}
+                                        </span>
+                                    );
+                                })}
+                            </div>
                         )}
-                    </p>
+                    </div>
 
                     {reporte.sin_datos && (
                         <div
@@ -417,19 +495,17 @@ export default function Reportes() {
                     )}
 
                     {reporte.totales?.length > 0 && (
-                        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            {reporte.totales.map((t) => (
-                                <div
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            {reporte.totales.map((t, i) => (
+                                <Tarjeta
                                     key={t.etiqueta}
-                                    className="superficie flex items-center justify-between gap-4 rounded-xl p-5 shadow-sm"
-                                >
-                                    <dt className="text-sm font-medium text-(--color-texto-suave)">
-                                        {t.etiqueta}
-                                    </dt>
-                                    <dd className="text-xl font-semibold tabular-nums">{t.valor}</dd>
-                                </div>
+                                    etiqueta={t.etiqueta}
+                                    valor={t.valor}
+                                    icono={iconoTotal(t.etiqueta)}
+                                    destacado={i === 0}
+                                />
                             ))}
-                        </dl>
+                        </div>
                     )}
 
                     {reporte.secciones.map((seccion) => (
