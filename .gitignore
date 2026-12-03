@@ -42,6 +42,7 @@ Homestead.yaml
 # AI & Assistant configs locales
 /.claude/settings.local.json
 .impeccable/
+.atl/
 
 /output
 /generate_ea.php
@@ -51,5 +52,7 @@ Homestead.yaml
 /context
 /specs
 
-# Enunciado del proyecto: solo local
-docs/requisitos-proyecto-final.md
+# Documentación y notas de trabajo: solo locales
+/docs
+/odd
+/modelo.md
