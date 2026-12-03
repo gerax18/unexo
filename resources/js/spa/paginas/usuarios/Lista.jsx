@@ -147,6 +147,8 @@ export default function UsuariosLista() {
             />
 
             <BarraHerramientas
+                orden={{ valorDe, filtrarVarios }}
+                etiquetaPildoras="Mostrar"
                 pildoras={pildoras}
                 busqueda={busqueda}
                 placeholder="Buscar por nombre o correo…"

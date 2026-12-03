@@ -10,7 +10,7 @@ import vacioDeLista from '../../componentes/vacioDeLista';
 import { formatoFecha } from '../../lib/fechas';
 
 export default function ClientesCrm() {
-    const { filas, meta, extras, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros } =
+    const { filas, meta, extras, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/clientes-crm');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
@@ -41,6 +41,7 @@ export default function ClientesCrm() {
             </p>
 
             <BarraHerramientas
+                orden={{ valorDe, filtrarVarios }}
                 pildoras={pildoras}
                 pildoraActiva={valorDe('estado')}
                 alSeleccionarPildora={(val) => filtrar('estado', val)}

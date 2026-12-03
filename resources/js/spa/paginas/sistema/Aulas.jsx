@@ -4,12 +4,13 @@ import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import Paginacion from '../../componentes/Paginacion';
+import SelectorOrden from '../../componentes/SelectorOrden';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
 import vacioDeLista from '../../componentes/vacioDeLista';
 
 export default function Aulas() {
-    const { filas: aulas, meta, cargando, aviso, irAPagina, cambiarTamano } = useListado('/aulas');
+    const { filas: aulas, meta, cargando, aviso, irAPagina, cambiarTamano, valorDe, filtrarVarios } = useListado('/aulas');
 
     return (
         <section>
@@ -32,6 +33,10 @@ export default function Aulas() {
             )}
 
             {cargando && <Cargador texto="Cargando" />}
+
+            <div className="mb-4 flex justify-end">
+                <SelectorOrden valorDe={valorDe} filtrarVarios={filtrarVarios} />
+            </div>
 
             <TablaDatos
                 caption="Aulas registradas"

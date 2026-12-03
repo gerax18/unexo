@@ -14,7 +14,7 @@ import vacioDeLista from '../../componentes/vacioDeLista';
 export default function ModulosLista() {
     const { usuario } = useAuth();
     const esAdmin = usuario?.rol === 'administrador';
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/catalogo/modulos');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
@@ -54,6 +54,7 @@ export default function ModulosLista() {
             />
 
             <BarraHerramientas
+                orden={{ valorDe, filtrarVarios }}
                 pildoras={pildoras}
                 pildoraActiva={valorDe('estado')}
                 alSeleccionarPildora={(val) => filtrar('estado', val)}

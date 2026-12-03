@@ -176,6 +176,7 @@ export default function MisClases({ modo }) {
 
             {!cargando && tieneBase && (
                 <BarraHerramientas
+                    etiquetaPildoras="Fase"
                     pildoras={pildoras}
                     pildoraActiva={faseActual}
                     alSeleccionarPildora={(val) => cambiar('fase', val)}

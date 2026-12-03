@@ -33,7 +33,7 @@ function claseEstado(estado) {
 }
 
 export default function EdicionesLista() {
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/cohortes');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
@@ -67,6 +67,7 @@ export default function EdicionesLista() {
             />
 
             <BarraHerramientas
+                orden={{ valorDe, filtrarVarios }}
                 pildoras={ESTADOS}
                 pildoraActiva={valorDe('estado')}
                 alSeleccionarPildora={(val) => filtrar('estado', val)}

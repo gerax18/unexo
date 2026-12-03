@@ -1,10 +1,14 @@
+import GrupoDeFiltro from './GrupoDeFiltro';
 import Icono from './Icono';
+import SelectorOrden from './SelectorOrden';
 
 export default function BarraHerramientas({
     pildoras = [],
     pildoraActiva = '',
     alSeleccionarPildora,
-    extraIzquierda = null,
+    etiquetaPildoras = 'Estado',
+    grupos = [],
+    orden = null,
     busqueda = '',
     alCambiarBusqueda,
     alBuscar,
@@ -13,36 +17,37 @@ export default function BarraHerramientas({
     mostrarBotonBuscar = true,
 }) {
     return (
-        <div className="superficie mb-6 flex flex-col justify-between gap-4 rounded-xl p-4 shadow-sm lg:flex-row lg:items-center">
-            <div className="flex flex-wrap items-center gap-2">
-                {pildoras.map((p) => {
-                    const activo = typeof p.activo === 'boolean' ? p.activo : pildoraActiva === p.valor;
-                    return (
-                        <button
-                            key={p.clave ?? `${p.valor}-${p.etiqueta}`}
-                            type="button"
-                            onClick={() => (p.onClick ? p.onClick() : alSeleccionarPildora?.(p.valor))}
-                            className={
-                                'cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-colors ' +
-                                (activo
-                                    ? 'bg-(--color-acento-suave) text-(--color-acento) ring-1 ring-(--color-acento)/30 ring-inset'
-                                    : 'bg-(--color-superficie-2) text-(--color-texto-suave) hover:text-(--color-texto)')
-                            }
-                        >
-                            {p.etiqueta}
-                        </button>
-                    );
-                })}
-                {extraIzquierda}
-            </div>
+        <div className="superficie mb-6 flex flex-col gap-3 rounded-xl p-4 shadow-sm">
+            {pildoras.length > 0 && (
+                <GrupoDeFiltro
+                    etiqueta={etiquetaPildoras}
+                    opciones={pildoras.map((p) => ({
+                        etiqueta: p.etiqueta,
+                        activo: typeof p.activo === 'boolean' ? p.activo : pildoraActiva === p.valor,
+                        elegir: () => (p.onClick ? p.onClick() : alSeleccionarPildora?.(p.valor)),
+                    }))}
+                />
+            )}
+            {grupos.map((g) => (
+                <GrupoDeFiltro
+                    key={g.etiqueta}
+                    etiqueta={g.etiqueta}
+                    opciones={g.opciones.map(([valor, etiqueta]) => ({
+                        etiqueta,
+                        activo: g.valor === valor,
+                        elegir: () => g.alElegir(valor),
+                    }))}
+                />
+            ))}
 
+            <div className="flex flex-wrap items-center gap-3">
             {alCambiarBusqueda && (
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
                         alBuscar?.(busqueda);
                     }}
-                    className="flex w-full items-center gap-2 lg:w-auto lg:min-w-[300px]"
+                    className="flex min-w-[260px] flex-1 items-center gap-2"
                 >
                     <div className="relative flex-1">
                         <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-(--color-texto-suave)">
@@ -73,6 +78,8 @@ export default function BarraHerramientas({
                     )}
                 </form>
             )}
+            {orden && <SelectorOrden {...orden} />}
+            </div>
         </div>
     );
 }

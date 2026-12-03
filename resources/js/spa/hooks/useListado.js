@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { claveCache, guardarCache, leerCache } from '../api/cache';
 import cliente from '../api/cliente';
 
+/** Cómo se ve la lista, no qué se filtra. */
+const PREFERENCIAS = ['per_page', 'orden', 'dir'];
 export default function useListado(ruta) {
     const [parametros, setParametros] = useSearchParams();
     const clave = parametros.toString();
@@ -94,9 +96,13 @@ export default function useListado(ruta) {
     );
 
     const limpiarFiltros = useCallback(() => {
-        // El tamaño de página no es un filtro: se conserva.
-        const tamano = parametros.get('per_page');
-        setParametros(new URLSearchParams(tamano ? { per_page: tamano } : {}));
+        // El tamaño de página y el orden no son filtros: se conservan.
+        const siguiente = new URLSearchParams();
+        PREFERENCIAS.forEach((campo) => {
+            const valor = parametros.get(campo);
+            if (valor) siguiente.set(campo, valor);
+        });
+        setParametros(siguiente);
     }, [parametros, setParametros]);
 
     const cambiarTamano = useCallback(
@@ -121,8 +127,8 @@ export default function useListado(ruta) {
         aviso,
         setAviso,
         valorDe: (campo) => parametros.get(campo) ?? '',
-        // La página y su tamaño no son filtros.
-        hayFiltros: [...parametros.keys()].some((campo) => campo !== 'page' && campo !== 'per_page'),
+        // La página, su tamaño y el orden no son filtros.
+        hayFiltros: [...parametros.keys()].some((campo) => campo !== 'page' && !PREFERENCIAS.includes(campo)),
         filtrar,
         filtrarVarios,
         filtrarConRetraso,

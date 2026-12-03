@@ -8,12 +8,13 @@ import DialogoConfirmacion from '../../componentes/DialogoConfirmacion';
 import Icono from '../../componentes/Icono';
 import Insignia from '../../componentes/Insignia';
 import Paginacion from '../../componentes/Paginacion';
+import SelectorOrden from '../../componentes/SelectorOrden';
 import { useToast } from '../../componentes/ToastContext';
 import useListado from '../../hooks/useListado';
 
 export default function ClientesApi() {
     const { mostrar } = useToast();
-    const { filas: clientes, meta, cargando, aviso, setAviso, irAPagina, cambiarTamano, refrescar } =
+    const { filas: clientes, meta, cargando, aviso, setAviso, irAPagina, cambiarTamano, refrescar, valorDe, filtrarVarios } =
         useListado('/clientes-api');
 
     const [nombre, setNombre] = useState('');
@@ -238,6 +239,10 @@ export default function ClientesApi() {
                         </div>
 
                         {cargando && <Cargador texto="Cargando" />}
+
+                        <div className="mb-3 flex justify-end px-4 pt-3">
+                            <SelectorOrden valorDe={valorDe} filtrarVarios={filtrarVarios} />
+                        </div>
 
                         <div className="overflow-x-auto">
                             <table className="w-full divide-y divide-(--color-borde) text-left text-sm">

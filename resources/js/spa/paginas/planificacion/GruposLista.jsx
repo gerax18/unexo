@@ -17,7 +17,7 @@ const TIPOS = [
 ];
 
 const ESTADOS = [
-    { valor: '', etiqueta: 'Todos estados' },
+    { valor: '', etiqueta: 'Todos' },
     { valor: 'programado', etiqueta: 'Programado' },
     { valor: 'en_curso', etiqueta: 'En curso' },
     { valor: 'finalizado', etiqueta: 'Finalizado' },
@@ -31,7 +31,7 @@ function inicialesDocente(nombre) {
 }
 
 export default function GruposLista() {
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/grupos');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
@@ -74,28 +74,15 @@ export default function GruposLista() {
                 pildoras={ESTADOS}
                 pildoraActiva={valorDe('estado')}
                 alSeleccionarPildora={(val) => filtrar('estado', val)}
-                extraIzquierda={
-                    <div className="flex items-center gap-2">
-                        <span className="hidden h-4 w-px bg-(--color-borde) sm:block" aria-hidden="true" />
-                        <div className="inline-flex rounded-lg bg-(--color-superficie-2) p-1">
-                            {TIPOS.map(([valor, etiqueta]) => (
-                                <button
-                                    key={etiqueta}
-                                    type="button"
-                                    onClick={() => filtrar('tipo', valor)}
-                                    className={
-                                        'cursor-pointer rounded-md px-3 py-1 text-xs font-semibold transition-all ' +
-                                        (tipoActual === valor
-                                            ? 'bg-(--color-superficie) text-(--color-acento) shadow-xs'
-                                            : 'text-(--color-texto-suave) hover:text-(--color-texto)')
-                                    }
-                                >
-                                    {etiqueta}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                }
+                orden={{ valorDe, filtrarVarios }}
+                grupos={[
+                    {
+                        etiqueta: 'Tipo',
+                        valor: tipoActual,
+                        alElegir: (val) => filtrar('tipo', val),
+                        opciones: TIPOS,
+                    },
+                ]}
                 busqueda={busqueda}
                 placeholder="Buscar grupo, módulo o docente…"
                 alCambiarBusqueda={(val) => {

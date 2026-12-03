@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BarraHerramientas from '../../componentes/BarraHerramientas';
 import BotonAccion from '../../componentes/BotonAccion';
-import { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
@@ -28,7 +27,7 @@ const ESTADOS = [
 ];
 
 export default function MatriculasLista() {
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/matriculas');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
@@ -62,23 +61,22 @@ export default function MatriculasLista() {
             <ComprasCrmPendientes />
 
             <BarraHerramientas
+                orden={{ valorDe, filtrarVarios }}
                 pildoras={ESTADOS}
                 pildoraActiva={valorDe('estado')}
                 alSeleccionarPildora={(val) => filtrar('estado', val)}
-                extraIzquierda={
-                    <label>
-                        <span className="sr-only">Filtrar por origen</span>
-                        <select
-                            className={`${claseControl} min-h-8! py-1! text-xs`}
-                            value={valorDe('origen')}
-                            onChange={(e) => filtrar('origen', e.target.value)}
-                        >
-                            <option value="">Todos los orígenes</option>
-                            <option value="manual">Panel</option>
-                            <option value="crm">CRM</option>
-                        </select>
-                    </label>
-                }
+                grupos={[
+                    {
+                        etiqueta: 'Origen',
+                        valor: valorDe('origen'),
+                        alElegir: (val) => filtrar('origen', val),
+                        opciones: [
+                            ['', 'Todos'],
+                            ['manual', 'Panel'],
+                            ['crm', 'CRM'],
+                        ],
+                    },
+                ]}
                 busqueda={busqueda}
                 placeholder="Buscar por estudiante o correo…"
                 alCambiarBusqueda={(val) => {

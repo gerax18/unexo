@@ -82,6 +82,7 @@ export default function ProgramasLista() {
             />
 
             <BarraHerramientas
+                orden={{ valorDe, filtrarVarios }}
                 pildoras={pildoras}
                 busqueda={busqueda}
                 placeholder="Buscar por código o nombre…"

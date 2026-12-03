@@ -151,6 +151,7 @@ export default function CatalogoPublico() {
             />
 
             <BarraHerramientas
+                etiquetaPildoras="Ver"
                 pildoras={pildoras}
                 pildoraActiva={tab}
                 alSeleccionarPildora={(val) => cambiar('tab', val)}
