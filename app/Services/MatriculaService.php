@@ -155,6 +155,14 @@ class MatriculaService
     private function registrarCompras(User $estudiante, array $compras): void
     {
         foreach ($compras as $compra) {
+            // Sin datos de la orden no se pisa el saldo que ya se hubiera recibido.
+            $orden = isset($compra['orden']) ? [
+                'orden_numero' => $compra['orden']['numero'],
+                'orden_total' => $compra['orden']['total'],
+                'orden_pagado' => $compra['orden']['pagado'],
+                'orden_saldo' => $compra['orden']['saldo'],
+            ] : [];
+
             CompraCrm::updateOrCreate([
                 'estudiante_id' => $estudiante->id,
                 'referencia' => $compra['referencia'],
@@ -164,7 +172,7 @@ class MatriculaService
                     ? Programa::where('codigo', $compra['programa_codigo'])->value('id')
                     : null,
                 'precio_acordado' => $compra['precio_acordado'],
-            ]);
+            ] + $orden);
         }
     }
 

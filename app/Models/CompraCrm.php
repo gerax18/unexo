@@ -13,11 +13,19 @@ class CompraCrm extends Model
 
     protected $table = 'compras_crm';
 
-    protected $fillable = ['estudiante_id', 'modulo_id', 'programa_id', 'referencia', 'precio_acordado'];
+    protected $fillable = [
+        'estudiante_id', 'modulo_id', 'programa_id', 'referencia', 'precio_acordado',
+        'orden_numero', 'orden_total', 'orden_pagado', 'orden_saldo',
+    ];
 
     protected function casts(): array
     {
-        return ['precio_acordado' => 'float'];
+        return [
+            'precio_acordado' => 'float',
+            'orden_total' => 'float',
+            'orden_pagado' => 'float',
+            'orden_saldo' => 'float',
+        ];
     }
 
     public function estudiante(): BelongsTo

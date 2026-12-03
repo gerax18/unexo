@@ -22,6 +22,12 @@ class CompraCrmResource extends JsonResource
             'programa' => $this->programa?->nombre,
             'precio_acordado' => $this->precio_acordado,
             'fecha' => $this->created_at->toDateString(),
+            'orden' => $this->orden_numero === null ? null : [
+                'numero' => $this->orden_numero,
+                'total' => $this->orden_total,
+                'pagado' => $this->orden_pagado,
+                'saldo' => $this->orden_saldo,
+            ],
         ];
     }
 }

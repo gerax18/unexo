@@ -38,6 +38,11 @@ class EstudianteConvertidoController extends Controller
             'compras.*.modulo_codigo' => ['required', 'string', 'exists:modulos,codigo'],
             'compras.*.programa_codigo' => ['nullable', 'string', 'exists:programas,codigo'],
             'compras.*.precio_acordado' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'compras.*.orden' => ['nullable', 'array'],
+            'compras.*.orden.numero' => ['required_with:compras.*.orden', 'string', 'max:60'],
+            'compras.*.orden.total' => ['required_with:compras.*.orden', 'numeric', 'min:0', 'max:99999999.99'],
+            'compras.*.orden.pagado' => ['required_with:compras.*.orden', 'numeric', 'min:0', 'max:99999999.99'],
+            'compras.*.orden.saldo' => ['required_with:compras.*.orden', 'numeric', 'min:0', 'max:99999999.99'],
         ]);
 
         if ($existente && $existente->id_externo_crm !== null && $existente->id_externo_crm !== $datos['id_externo_crm']) {

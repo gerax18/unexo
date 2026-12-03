@@ -82,6 +82,62 @@ class ComprasCrmApiTest extends TestCase
             ->assertJsonPath('data.1.programa', null);
     }
 
+    private function conOrden(array $compra, float $pagado): array
+    {
+        return $compra + ['orden' => ['numero' => '4', 'total' => 900, 'pagado' => $pagado, 'saldo' => 900 - $pagado]];
+    }
+
+    private function grupoDe(string $codigo): Grupo
+    {
+        return Grupo::create([
+            'modulo_id' => Modulo::where('codigo', $codigo)->value('id'),
+            'docente_id' => User::factory()->create(['rol' => Rol::Docente])->id,
+            'nombre' => 'A', 'modalidad' => 'virtual', 'estado' => 'programado',
+        ]);
+    }
+
+    // CA-11, CA-12 (RF-18..RF-20): se ve el saldo y un reenvío lo actualiza sin duplicar.
+    public function test_muestra_total_pagado_y_saldo_y_el_reenvio_los_actualiza(): void
+    {
+        $cabecera = $this->cabecera();
+        $compra = $this->dosCompras()[0];
+        $this->postJson('/api/v1/estudiantes-convertidos', $this->envio([$this->conOrden($compra, 300)]), $cabecera)->assertCreated();
+        $this->postJson('/api/v1/estudiantes-convertidos', $this->envio([$this->conOrden($compra, 600)]), $cabecera)->assertOk();
+
+        $this->assertSame(1, CompraCrm::count());
+        $this->comoAdministrador()->getJson('/api/panel/compras-crm')
+            ->assertJsonPath('data.0.orden', ['numero' => '4', 'total' => 900, 'pagado' => 600, 'saldo' => 300]);
+    }
+
+    public function test_un_envio_sin_orden_no_borra_el_saldo_ya_recibido(): void
+    {
+        $cabecera = $this->cabecera();
+        $compra = $this->dosCompras()[0];
+        $this->postJson('/api/v1/estudiantes-convertidos', $this->envio([$this->conOrden($compra, 300)]), $cabecera)->assertCreated();
+        $this->postJson('/api/v1/estudiantes-convertidos', $this->envio([$compra]), $cabecera)->assertOk();
+
+        $this->assertSame(600.0, CompraCrm::first()->orden_saldo);
+    }
+
+    // CA-13 (RF-20, RF-21): saldo cero no cobra ni matricula; el saldo se ve en la matrícula.
+    public function test_el_saldo_no_genera_cobros_y_aparece_en_el_detalle_de_la_matricula(): void
+    {
+        $this->postJson('/api/v1/estudiantes-convertidos', $this->envio([$this->conOrden($this->dosCompras()[0], 900)]), $this->cabecera())
+            ->assertCreated();
+
+        $this->assertSame(0, Matricula::count());
+        $this->assertSame(0, \App\Models\Transaccion::count());
+
+        $matricula = app(MatriculaService::class)->inscribirEnGrupoSuelto(
+            User::where('email', 'ana@example.test')->first(), $this->grupoDe('M-1'),
+        );
+
+        $this->comoAdministrador()->getJson("/api/panel/matriculas/{$matricula->id}")
+            ->assertOk()
+            ->assertJsonPath('compras_crm.0.orden.saldo', 0)
+            ->assertJsonPath('data.estado', 'pendiente');
+    }
+
     // CA-05 (RF-09): repetir el envío no duplica.
     public function test_repetir_el_envio_no_duplica_estudiante_ni_compras(): void
     {

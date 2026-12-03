@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import cliente from '../../api/cliente';
 import TablaDatos from '../../componentes/TablaDatos';
 import { formatoFecha } from '../../lib/fechas';
+import SaldoCrm from './SaldoCrm';
 
 const COLUMNAS = [
     { etiqueta: 'Estudiante' },
     { etiqueta: 'Módulo comprado' },
     { etiqueta: 'Precio acordado' },
+    { etiqueta: 'Pagos en el CRM' },
     { etiqueta: 'Fecha' },
     { etiqueta: 'Acciones', srOnly: true, alinear: 'derecha' },
 ];
@@ -51,6 +53,9 @@ export default function ComprasCrmPendientes() {
                             <p className="text-xs text-(--color-texto-suave)">{c.programa ?? 'Módulo suelto'}</p>
                         </td>
                         <td className="px-4 py-3.5 text-sm tabular-nums">Bs {c.precio_acordado.toFixed(2)}</td>
+                        <td className="px-4 py-3.5">
+                            <SaldoCrm orden={c.orden} />
+                        </td>
                         <td className="px-4 py-3.5 text-sm tabular-nums">{formatoFecha(c.fecha)}</td>
                         <td className="px-4 py-3.5 text-right">
                             <Link to="/matriculas/nueva" className="text-sm font-semibold underline">

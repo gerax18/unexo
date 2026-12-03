@@ -43,14 +43,16 @@ class MatriculaPanelApiController extends Controller
 
     public function show(Matricula $matricula): MatriculaPanelResource
     {
-        return new MatriculaPanelResource($matricula->load([
+        return (new MatriculaPanelResource($matricula->load([
             'estudiante',
             'cohorte.programa',
             'inscripciones.grupo.modulo',
             'inscripciones.grupo.docente',
             'inscripciones.grupo.cohorte',
             'comprobantes.subidoPor',
-        ]));
+        ])))->additional([
+            'compras_crm' => CompraCrmResource::collection($this->consulta->comprasDeMatricula($matricula)),
+        ]);
     }
 
     public function store(MatriculaStoreApiRequest $request): JsonResponse

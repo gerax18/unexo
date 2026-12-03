@@ -8,6 +8,7 @@ use App\Models\CompraCrm;
 use App\Models\Matricula;
 use App\Support\ConsultaTexto;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Listado de matrículas con filtros. Lo comparten el panel Blade y la API.
@@ -34,6 +35,16 @@ class MatriculaConsultaService
             }))
             ->orderByDesc('fecha_matricula')
             ->paginate(TamanoPagina::elegido());
+    }
+
+    /** Compras del CRM de los módulos que cubre esta matrícula, para ver su saldo. */
+    public function comprasDeMatricula(Matricula $matricula): Collection
+    {
+        return CompraCrm::with(['estudiante', 'modulo', 'programa'])
+            ->where('estudiante_id', $matricula->estudiante_id)
+            ->whereIn('modulo_id', $matricula->inscripciones()->join('grupos', 'grupos.id', '=', 'inscripciones_grupo.grupo_id')->select('grupos.modulo_id'))
+            ->orderBy('referencia')
+            ->get();
     }
 
     /** Compras del CRM cuyo módulo el estudiante aún no tiene en una matrícula vigente. */
