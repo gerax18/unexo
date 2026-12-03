@@ -196,8 +196,14 @@ export default function UsuarioFormulario() {
                                 error={errores.password}
                                 icono="candado"
                                 esPassword
-                                requerido={!editando}
-                                ayuda={editando ? 'Déjala vacía para no cambiarla.' : 'Mínimo 8 caracteres.'}
+                                requerido={!editando && datos.rol !== 'estudiante'}
+                                ayuda={
+                                    editando
+                                        ? 'Déjala vacía para no cambiarla.'
+                                        : datos.rol === 'estudiante'
+                                          ? 'Puedes dejarla vacía: recibirá por correo un enlace para crearla.'
+                                          : 'Mínimo 8 caracteres.'
+                                }
                             >
                                 {(props) => (
                                     <input

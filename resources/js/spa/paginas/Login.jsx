@@ -5,6 +5,7 @@ import { conBase } from '../base';
 import Campo, { claseControl } from '../componentes/Campo';
 import Icono from '../componentes/Icono';
 import PanelAccesibilidad from '../componentes/PanelAccesibilidad';
+import PedirEnlace from '../componentes/PedirEnlace';
 import PieDePagina from '../componentes/PieDePagina';
 
 export default function Login() {
@@ -215,11 +216,12 @@ export default function Login() {
                             </form>
 
                             <div className="mt-10 border-t border-(--color-borde) pt-6">
-                                <p className="rounded-lg border border-(--color-borde) bg-(--color-superficie-cabecera) p-4 text-center text-sm font-medium text-(--color-texto-suave)">
-                                    ¿No puedes ingresar?
-                                    <br />
-                                    Comunícate con la administración de NEXO SIS para recuperar tu acceso.
-                                </p>
+                                <details className="rounded-lg border border-(--color-borde) bg-(--color-superficie-cabecera) p-4 text-sm font-medium">
+                                    <summary className="cursor-pointer text-center">¿Olvidaste tu contraseña?</summary>
+                                    <div className="mt-3">
+                                        <PedirEnlace />
+                                    </div>
+                                </details>
                             </div>
                         </div>
                     </div>

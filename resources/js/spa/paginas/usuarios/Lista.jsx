@@ -64,6 +64,17 @@ export default function UsuariosLista() {
         setBusqueda(valorDe('q'));
     }, [valorDe]);
 
+    async function enviarEnlace(objetivo) {
+        setAviso(null);
+        try {
+            const { data } = await cliente.post(`/usuarios/${objetivo.id}/enlace-acceso`);
+            mostrar(data.mensaje);
+        } catch (error) {
+            setAviso(error.message);
+        }
+        await refrescar();
+    }
+
     async function confirmarCambioEstado() {
         if (!confirmando) return;
         const objetivo = confirmando;
@@ -193,12 +204,20 @@ export default function UsuariosLista() {
                             >
                                 {u.activo ? 'Activo' : 'Inactivo'}
                             </span>
+                            {u.aviso_acceso_fallo && (
+                                <p className="mt-1 text-xs font-medium text-(--color-error)">Correo de acceso no enviado</p>
+                            )}
                         </td>
                         <td className="px-6 py-4 text-right text-sm font-medium whitespace-nowrap">
                             <div className="inline-flex items-center gap-2">
                                 <BotonAccion to={`/usuarios/${u.id}`} icono="editar">
                                     Editar
                                 </BotonAccion>
+                                {u.activo && (
+                                    <BotonAccion onClick={() => enviarEnlace(u)} icono="correo">
+                                        Enviar enlace de acceso
+                                    </BotonAccion>
+                                )}
                                 {actual?.id !== u.id && (
                                     <BotonAccion
                                         onClick={() => setConfirmando(u)}

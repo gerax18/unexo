@@ -7,6 +7,7 @@ import Cargador from './componentes/Cargador';
 import Layout from './componentes/Layout';
 import RutaProtegida from './componentes/RutaProtegida';
 import Login from './paginas/Login';
+import CrearContrasena from './paginas/CrearContrasena';
 import Panel from './paginas/Panel';
 import Perfil from './paginas/Perfil';
 import UsuariosLista from './paginas/usuarios/Lista';
@@ -44,6 +45,11 @@ const ESTUDIANTE = ['estudiante'];
 
 function Rutas() {
     const { usuario, cargando } = useAuth();
+
+    // Se abre desde el correo, con o sin sesión iniciada.
+    if (window.location.pathname.endsWith('/crear-contrasena')) {
+        return <CrearContrasena />;
+    }
 
     if (cargando) {
         return <Cargador pantallaCompleta texto="Cargando" />;
