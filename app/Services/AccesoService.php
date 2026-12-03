@@ -16,6 +16,14 @@ class AccesoService
     /** Genera un enlace nuevo (anula el anterior) y lo envía. Devuelve false si el correo falló. */
     public function enviarEnlace(User $usuario): bool
     {
+        // En uso real, "log" y "array" no entregan nada y "log" dejaría el enlace en los registros.
+        if (app()->isProduction() && in_array(config('mail.default'), ['log', 'array'], true)) {
+            Log::warning('No hay servidor de correo configurado: el enlace de acceso no se envió.', ['usuario' => $usuario->id]);
+            $usuario->forceFill(['acceso_fallo_at' => now()])->save();
+
+            return false;
+        }
+
         try {
             Mail::to($usuario->email)->send(new EnlaceAcceso($usuario, Password::createToken($usuario)));
         } catch (Throwable $e) {

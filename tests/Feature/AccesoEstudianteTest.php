@@ -6,6 +6,7 @@ use App\Enums\Rol;
 use App\Mail\EnlaceAcceso;
 use App\Models\ClienteApi;
 use App\Models\User;
+use App\Services\AccesoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -193,5 +194,33 @@ class AccesoEstudianteTest extends TestCase
         app('mail.manager')->forgetMailers();
         $this->postJson("/api/panel/usuarios/{$usuario->id}/enlace-acceso")->assertOk();
         $this->assertNull($usuario->fresh()->acceso_fallo_at);
+    }
+
+    // RNF-02, RF-09: en uso real el correo "de registro" no entrega nada y dejaría el enlace en los registros.
+    public function test_en_produccion_sin_servidor_de_correo_no_se_escribe_el_enlace_y_queda_el_fallo(): void
+    {
+        Mail::fake();
+        $usuario = $this->estudiante();
+        $this->app['env'] = 'production';
+        config(['mail.default' => 'log']);
+
+        $this->assertFalse(app(AccesoService::class)->enviarEnlace($usuario));
+
+        Mail::assertNothingSent();
+        $this->assertNotNull($usuario->fresh()->acceso_fallo_at);
+    }
+
+    // RNF-04, RF-07: el cliente da la respuesta por completa sin esperar el envío.
+    public function test_las_respuestas_que_envian_despues_declaran_su_longitud(): void
+    {
+        Mail::fake();
+
+        $respuestas = [$this->enviarDesdeCrm(), $this->postJson('/api/panel/acceso/olvide', ['correo' => self::CORREO])];
+
+        foreach ($respuestas as $respuesta) {
+            $respuesta->assertHeader('Content-Length', (string) strlen($respuesta->getContent()))
+                ->assertHeader('Connection', 'close');
+        }
+        $this->assertNotNull(config('mail.mailers.smtp.timeout'));
     }
 }

@@ -22,11 +22,12 @@ use App\Http\Controllers\Api\Panel\ReporteApiController;
 use App\Http\Controllers\Api\Panel\SaludApiController;
 use App\Http\Controllers\Api\Panel\UsuarioApiController;
 use App\Http\Controllers\Api\StripeWebhookController;
+use App\Http\Middleware\ResponderSinEsperar;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('panel')->middleware('web')->group(function () {
     Route::post('login', [AuthController::class, 'login']);
-    Route::post('acceso/olvide', [AccesoApiController::class, 'olvide'])->middleware('throttle:5,1');
+    Route::post('acceso/olvide', [AccesoApiController::class, 'olvide'])->middleware(['throttle:5,1', ResponderSinEsperar::class]);
     Route::post('acceso/contrasena', [AccesoApiController::class, 'definir'])->middleware('throttle:10,1');
     Route::get('visitas', [AuditoriaApiController::class, 'visitas']);
     Route::post('visitas', [AuditoriaApiController::class, 'registrarVisita']);
@@ -154,7 +155,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'cliente.api'])->group(function
     Route::get('crm/modulos', [CrmCatalogoApiController::class, 'modulos']);
     Route::get('crm/modulos/{modulo}', [CrmCatalogoApiController::class, 'modulo'])->whereUuid('modulo');
 
-    Route::post('estudiantes-convertidos', [EstudianteConvertidoController::class, 'store']);
+    Route::post('estudiantes-convertidos', [EstudianteConvertidoController::class, 'store'])->middleware(ResponderSinEsperar::class);
     Route::post('clientes-crm', [ClienteCrmController::class, 'store']);
     Route::get('matriculas', [MatriculaApiController::class, 'index']);
     Route::get('matriculas/{matricula}', [MatriculaApiController::class, 'show'])->whereUuid('matricula');

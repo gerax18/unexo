@@ -66,13 +66,16 @@ export default function UsuariosLista() {
 
     async function enviarEnlace(objetivo) {
         setAviso(null);
+        let fallo = null;
         try {
             const { data } = await cliente.post(`/usuarios/${objetivo.id}/enlace-acceso`);
             mostrar(data.mensaje);
         } catch (error) {
-            setAviso(error.message);
+            fallo = error.message;
         }
+        // Refrescar limpia el aviso, por eso el error se muestra después.
         await refrescar();
+        setAviso(fallo);
     }
 
     async function confirmarCambioEstado() {
