@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api\Panel;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FiltrosReporteEdicionesRequest;
+use App\Http\Requests\FiltrosReporteEstudiantesCrmRequest;
 use App\Http\Requests\FiltrosReporteMatriculasRequest;
 use App\Http\Requests\FiltrosReporteOcupacionRequest;
 use App\Http\Requests\FiltrosReporteUsuariosRequest;
 use App\Services\ReporteEdicionesService;
+use App\Services\ReporteEstudiantesCrmService;
 use App\Services\ReporteExcelService;
 use App\Services\ReporteMatriculasService;
 use App\Services\ReporteOcupacionService;
@@ -115,6 +117,29 @@ class ReporteApiController extends Controller
     public function edicionesExcel(
         FiltrosReporteEdicionesRequest $request,
         ReporteEdicionesService $servicio,
+        ReporteExcelService $excel,
+    ): BinaryFileResponse|JsonResponse {
+        return $this->descargarExcel($servicio->generar($request->filtros()), $excel);
+    }
+
+    public function estudiantesCrm(
+        FiltrosReporteEstudiantesCrmRequest $request,
+        ReporteEstudiantesCrmService $servicio,
+    ): JsonResponse {
+        return $this->responder($servicio->generar($request->filtros()), $request->datosFormulario());
+    }
+
+    public function estudiantesCrmPdf(
+        FiltrosReporteEstudiantesCrmRequest $request,
+        ReporteEstudiantesCrmService $servicio,
+        ReportePdfService $pdf,
+    ): Response|JsonResponse {
+        return $this->descargarPdf($servicio->generar($request->filtros()), $pdf);
+    }
+
+    public function estudiantesCrmExcel(
+        FiltrosReporteEstudiantesCrmRequest $request,
+        ReporteEstudiantesCrmService $servicio,
         ReporteExcelService $excel,
     ): BinaryFileResponse|JsonResponse {
         return $this->descargarExcel($servicio->generar($request->filtros()), $excel);

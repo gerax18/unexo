@@ -73,13 +73,22 @@ const REPORTES = [
         estado: true,
         sinAcceso: true,
     },
+    {
+        clave: 'estudiantes-crm',
+        etiqueta: 'Estudiantes del CRM',
+        subtitulo: 'Estudiantes llegados del CRM según ciudad, profesión, cómo llegó, estado y fecha de registro.',
+        fechas: true,
+        etiquetaFechas: 'Registro',
+        estado: true,
+        crm: true,
+    },
 ];
 
 // Enlaces guardados de reportes que ahora son parte de "Matrículas".
 const CLAVES_ANTERIORES = { 'matriculas-nominal': 'matriculas', catalogo: 'matriculas' };
 
 const CAMPOS_FILTRO = ['desde', 'hasta', 'programa_id', 'rol', 'estado', 'cohorte_id', 'docente_id', 'modulo_id', 'aula_id',
-    'origen', 'saldo', 'tipo', 'modalidad', 'orden', 'sin_acceso_desde'];
+    'origen', 'saldo', 'ciudad', 'profesion', 'tipo', 'modalidad', 'orden', 'sin_acceso_desde'];
 
 const ETIQUETA_ESTADO = {
     programado: 'Programado',
@@ -248,6 +257,8 @@ export default function Reportes() {
 
     const porNombre = (lista) => (lista ?? []).map((o) => [String(o.id), o.nombre]);
 
+    const porValor = (lista) => (lista ?? []).map((o) => [o.value, o.label]);
+
     const listas = [
         definicion.programa && {
             campo: 'programa_id',
@@ -282,6 +293,14 @@ export default function Reportes() {
             todos: 'Todas las aulas',
             opciones: porNombre(opciones.aulas),
         },
+        ...(definicion.crm
+            ? [
+                  { campo: 'ciudad', etiqueta: 'Ciudad', todos: 'Todas las ciudades', opciones: porValor(opciones.ciudades) },
+                  { campo: 'profesion', etiqueta: 'Profesión', todos: 'Todas las profesiones', opciones: porValor(opciones.profesiones) },
+                  // Con muchos valores posibles, mejor una lista que una fila de botones.
+                  { campo: 'origen', etiqueta: 'Cómo llegó', todos: 'Cómo llegó: todos', opciones: porValor(opciones.origenes) },
+              ]
+            : []),
     ].filter(Boolean);
 
     const grupos = [

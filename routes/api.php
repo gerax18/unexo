@@ -123,6 +123,9 @@ Route::prefix('panel')->middleware('web')->group(function () {
             Route::get('reportes/ediciones', [ReporteApiController::class, 'ediciones']);
             Route::get('reportes/ediciones/pdf', [ReporteApiController::class, 'edicionesPdf']);
             Route::get('reportes/ediciones/excel', [ReporteApiController::class, 'edicionesExcel']);
+            Route::get('reportes/estudiantes-crm', [ReporteApiController::class, 'estudiantesCrm']);
+            Route::get('reportes/estudiantes-crm/pdf', [ReporteApiController::class, 'estudiantesCrmPdf']);
+            Route::get('reportes/estudiantes-crm/excel', [ReporteApiController::class, 'estudiantesCrmExcel']);
 
             Route::get('aulas', [ConfiguracionApiController::class, 'aulas']);
             Route::get('aulas/{aula}', [ConfiguracionApiController::class, 'aula'])->whereUuid('aula');
