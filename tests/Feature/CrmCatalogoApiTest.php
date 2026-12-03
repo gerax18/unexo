@@ -407,4 +407,24 @@ class CrmCatalogoApiTest extends TestCase
             $this->getJson("/api/v1/crm/{$ruta}")->assertForbidden();
         }
     }
+
+    // 019 CA-01: el CRM recibe el precio de cada módulo; sin precio llega vacío, nunca cero.
+    public function test_el_crm_recibe_el_precio_de_cada_modulo(): void
+    {
+        [, $headers] = $this->cliente();
+        $programa = $this->programaAbierto();
+        $programa->modulos()->first()->update(['precio' => 700]);
+        $programa->modulos()->attach($this->moduloAbierto('M-SIN')->id, ['orden' => 2]);
+
+        $this->getJson("/api/v1/crm/programas/{$programa->id}", $headers)
+            ->assertOk()
+            ->assertJsonPath('data.modulos.0.precio', 700)
+            ->assertJsonPath('data.modulos.1.precio', null);
+
+        $precios = collect($this->getJson('/api/v1/crm/modulos', $headers)->assertOk()->json('data'))
+            ->pluck('precio', 'codigo');
+
+        $this->assertSame(700, $precios['M-P-A']);
+        $this->assertNull($precios['M-SIN']);
+    }
 }

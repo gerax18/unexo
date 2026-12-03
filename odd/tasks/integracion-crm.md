@@ -1,0 +1,24 @@
+# Integración SIS (proyecto/) ↔ CRM (inf513-proyecto2)
+
+Ramas: `feat/019-integracion-crm` (SIS), `integracion-proyecto` (CRM, sin push). Entrega: ask-on-risk. Tests SIS: `php artisan test`; CRM: sin tests versionados.
+
+## Specs
+
+`specs/019-integracion-crm/spec.md` (RF-01..RF-11, CA-01..CA-06). Es la fuente; no se duplica aquí.
+
+## Tasks
+
+- [x] T0 Spec aprobada, C-01..C-03 resueltas con la propuesta
+- [x] T1 SIS: precio por módulo en la API (RF-01, RF-02) — inline; RED→GREEN, 29 tests CRM verdes. Base: 6 fallas previas (PagosStripeReady 2, PrecioModuloSuelto 1, Transversales 3)
+- [ ] T2 SIS: recibir y mostrar compras pendientes (RF-07..RF-09) — inline
+- [ ] T3 CRM: catálogo desde el SIS (RF-03..RF-05, RF-11) — inline
+- [ ] T4 CRM: envío al convertir y reintento (RF-06, RF-10, RF-11) — inline
+- [ ] T5 Prueba de punta a punta (CA-01..CA-06)
+
+## Log
+
+- L1 (2026-12-03), pedido: «dime el proyecto de inf513-poryecto2 tiene api para como conectar o pasar lo que son los datos del los usarios que tienen hacia el directorio proyecto por que el crm recaptura lo que son los datos del cliente qeu tiene el crm y nosotros ofrecemos lo que es los datos del catalogo»
+- L2 (2026-12-03): «vamos a neceitar hacer cambios [...] no podre modificar o subir los cambios en el repositrio»; luego «si» al orden propuesto.
+- L3 (2026-12-03), respuestas: precios del administrativo; el administrador asigna grupo; envío automático.
+- L4 (2026-12-03): «Sí, aprobada» (spec y propuestas C-01..C-03).
+- Siguiente: T1.

@@ -39,6 +39,7 @@ class CrmProgramaResource extends JsonResource
                 'nombre' => $modulo->nombre,
                 'orden' => $modulo->pivot?->orden ?? 1,
                 'duracion_horas' => $modulo->duracion_horas,
+                'precio' => $modulo->precio !== null ? (float) $modulo->precio : null,
                 'prerrequisito' => $modulo->prerrequisito,
                 'pdf_temario_url' => $modulo->pdf_temario_url,
                 'descripcion' => $modulo->descripcion,
