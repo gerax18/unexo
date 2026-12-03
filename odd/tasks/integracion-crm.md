@@ -4,7 +4,7 @@ Ramas: `feat/019-integracion-crm` (SIS), `integracion-proyecto` (CRM, sin push).
 
 ## Specs
 
-`specs/019-integracion-crm/spec.md` (RF-01..RF-11, CA-01..CA-06). Es la fuente; no se duplica aquí.
+`specs/019-integracion-crm/spec.md` (RF-01..RF-17, CA-01..CA-10). Es la fuente; no se duplica aquí.
 
 ## Tasks
 
@@ -14,6 +14,8 @@ Ramas: `feat/019-integracion-crm` (SIS), `integracion-proyecto` (CRM, sin push).
 - [x] T3 CRM: catálogo desde el SIS (RF-03..RF-05, RF-11) — inline; CRM 0b4e0eb
 - [x] T4 CRM: envío al convertir y reintento (RF-06, RF-10, RF-11) — inline; CRM 0b4e0eb
 - [x] T5 Punta a punta con SIS temporal (SQLite, puerto 8002): CA-01..CA-04 y CA-06 observados; CA-05 por test del SIS
+- [x] T6 SIS: recibir y listar clientes del CRM (RF-15..RF-17) — inline; RED→GREEN (5 tests), suite 493 verdes + 6 fallas previas, build ok
+- [x] T7 CRM: enviar prospectos al SIS (RF-12..RF-14) — inline; 16 enviados dos veces sin duplicar, SIS caído avisa, cambio de prospecto llega
 
 ## Log
 
@@ -23,3 +25,5 @@ Ramas: `feat/019-integracion-crm` (SIS), `integracion-proyecto` (CRM, sin push).
 - L4 (2026-12-03): «Sí, aprobada» (spec y propuestas C-01..C-03).
 - 2026-12-03: base del CRM restaurada tras la prueba. Conversiones de módulos del catálogo demo quedan con error al reintentar (no existen en el SIS).
 - Siguiente: configurar SIS_URL y SIS_TOKEN para uso real; acuerdo del equipo (D-02, D-03); aviso al Grupo 5.
+- L5 (2026-12-03): «el problema que aun pillamos es que no se refleja al momento de ver los clientes o suarios dentro del sistema [...]». Causa: servidor del SIS apagado y ningún comprador enviable. Elegido «Todos los clientes»; ampliación de spec «Sí, aprobada».
+- 2026-12-03: base local del SIS migrada; 16 clientes visibles en /clientes-crm. Envío automático probado desde consola, no desde el formulario del CRM. Riesgo: item 6 (el CRM no tiene tests); verificación independiente y review pendientes.
