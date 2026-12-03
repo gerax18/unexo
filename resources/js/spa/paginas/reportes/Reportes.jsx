@@ -31,6 +31,7 @@ const REPORTES = [
         labelDesde: 'Período desde',
         programa: false,
         estado: true,
+        labelEstado: 'Estado del grupo',
         cohorte: true,
     },
     {
@@ -42,7 +43,44 @@ const REPORTES = [
         estado: false,
         cohorte: false,
     },
+    {
+        clave: 'usuarios',
+        etiqueta: 'Usuarios',
+        subtitulo: 'Padrón de usuarios por rol y estado.',
+        fechas: false,
+        programa: false,
+        rol: true,
+        estado: true,
+        labelEstado: 'Estado del usuario',
+        cohorte: false,
+    },
+    {
+        clave: 'ediciones',
+        etiqueta: 'Ediciones',
+        subtitulo: 'Ediciones de cada programa con su período, grupos y matrículas.',
+        fechas: true,
+        labelDesde: 'Período desde',
+        programa: true,
+        estado: true,
+        labelEstado: 'Estado de la edición',
+        cohorte: false,
+    },
+    {
+        clave: 'matriculas-nominal',
+        etiqueta: 'Matrículas nominal',
+        subtitulo: 'Estudiantes matriculados con su programa, edición, estado y fechas.',
+        fechas: true,
+        labelDesde: 'Fecha de matrícula desde',
+        programa: true,
+        estado: true,
+        labelEstado: 'Estado de la matrícula',
+        cohorte: true,
+    },
 ];
+
+const CAMPOS_FILTRO = ['desde', 'hasta', 'programa_id', 'rol', 'estado', 'cohorte_id'];
+
+const leerFiltros = (parametros) => Object.fromEntries(CAMPOS_FILTRO.map((c) => [c, parametros.get(c) ?? '']));
 
 const ETIQUETA_ESTADO = {
     programado: 'Programado',
@@ -152,13 +190,7 @@ export default function Reportes() {
     const activo = parametros.get('r') ?? 'matriculas';
     const definicion = REPORTES.find((r) => r.clave === activo) ?? REPORTES[0];
 
-    const [borrador, setBorrador] = useState({
-        desde: parametros.get('desde') ?? '',
-        hasta: parametros.get('hasta') ?? '',
-        programa_id: parametros.get('programa_id') ?? '',
-        estado: parametros.get('estado') ?? '',
-        cohorte_id: parametros.get('cohorte_id') ?? '',
-    });
+    const [borrador, setBorrador] = useState(() => leerFiltros(parametros));
 
     const [reporte, setReporte] = useState(null);
     const [opciones, setOpciones] = useState({});
@@ -168,17 +200,11 @@ export default function Reportes() {
     const [descargando, setDescargando] = useState(null);
 
     useEffect(() => {
-        setBorrador({
-            desde: parametros.get('desde') ?? '',
-            hasta: parametros.get('hasta') ?? '',
-            programa_id: parametros.get('programa_id') ?? '',
-            estado: parametros.get('estado') ?? '',
-            cohorte_id: parametros.get('cohorte_id') ?? '',
-        });
+        setBorrador(leerFiltros(parametros));
     }, [parametros]);
 
     const consulta = new URLSearchParams();
-    for (const campo of ['desde', 'hasta', 'programa_id', 'estado', 'cohorte_id']) {
+    for (const campo of CAMPOS_FILTRO) {
         const valor = parametros.get(campo);
         if (valor) consulta.set(campo, valor);
     }
@@ -221,7 +247,7 @@ export default function Reportes() {
     function aplicarFiltros(e) {
         e.preventDefault();
         const siguiente = new URLSearchParams({ r: activo });
-        for (const campo of ['desde', 'hasta', 'programa_id', 'estado', 'cohorte_id']) {
+        for (const campo of CAMPOS_FILTRO) {
             if (borrador[campo]) siguiente.set(campo, borrador[campo]);
         }
         setParametros(siguiente);
@@ -298,7 +324,7 @@ export default function Reportes() {
                 })}
             </nav>
 
-            {(definicion.fechas || definicion.programa || definicion.estado || definicion.cohorte) && (
+            {(definicion.fechas || definicion.programa || definicion.rol || definicion.estado || definicion.cohorte) && (
                 <form onSubmit={aplicarFiltros} noValidate className="superficie mb-6 rounded-xl p-6 shadow-sm">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {definicion.fechas && (
@@ -357,10 +383,33 @@ export default function Reportes() {
                             </label>
                         )}
 
+                        {definicion.rol && (
+                            <label>
+                                <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
+                                    Rol
+                                </span>
+                                <select
+                                    className={claseControl}
+                                    value={borrador.rol}
+                                    onChange={(e) => setBorrador((b) => ({ ...b, rol: e.target.value }))}
+                                >
+                                    <option value="">Todos</option>
+                                    {(opciones.roles ?? []).map((r) => (
+                                        <option key={r.value} value={r.value}>
+                                            {r.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                {errores.rol && (
+                                    <span className="mt-1 block text-xs text-(--color-error)">{errores.rol}</span>
+                                )}
+                            </label>
+                        )}
+
                         {definicion.estado && (
                             <label>
                                 <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                    Estado del grupo
+                                    {definicion.labelEstado}
                                 </span>
                                 <select
                                     className={claseControl}
@@ -372,7 +421,7 @@ export default function Reportes() {
                                         const valor = typeof est === 'string' ? est : est.value;
                                         return (
                                             <option key={valor} value={valor}>
-                                                {ETIQUETA_ESTADO[valor] ?? valor}
+                                                {est.label ?? ETIQUETA_ESTADO[valor] ?? valor}
                                             </option>
                                         );
                                     })}
