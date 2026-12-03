@@ -11,9 +11,9 @@ Ramas: `feat/019-integracion-crm` (SIS), `integracion-proyecto` (CRM, sin push).
 - [x] T0 Spec aprobada, C-01..C-03 resueltas con la propuesta
 - [x] T1 SIS: precio por módulo en la API (RF-01, RF-02) — inline; RED→GREEN, 29 tests CRM verdes. Base: 6 fallas previas (PagosStripeReady 2, PrecioModuloSuelto 1, Transversales 3)
 - [x] T2 SIS: recibir y mostrar compras pendientes (RF-07..RF-09) — inline; RED→GREEN, suite 488 verdes + 6 fallas previas, build ok; pantalla sin revisar en navegador
-- [ ] T3 CRM: catálogo desde el SIS (RF-03..RF-05, RF-11) — inline
-- [ ] T4 CRM: envío al convertir y reintento (RF-06, RF-10, RF-11) — inline
-- [ ] T5 Prueba de punta a punta (CA-01..CA-06)
+- [x] T3 CRM: catálogo desde el SIS (RF-03..RF-05, RF-11) — inline; CRM 0b4e0eb
+- [x] T4 CRM: envío al convertir y reintento (RF-06, RF-10, RF-11) — inline; CRM 0b4e0eb
+- [x] T5 Punta a punta con SIS temporal (SQLite, puerto 8002): CA-01..CA-04 y CA-06 observados; CA-05 por test del SIS
 
 ## Log
 
@@ -21,4 +21,5 @@ Ramas: `feat/019-integracion-crm` (SIS), `integracion-proyecto` (CRM, sin push).
 - L2 (2026-12-03): «vamos a neceitar hacer cambios [...] no podre modificar o subir los cambios en el repositrio»; luego «si» al orden propuesto.
 - L3 (2026-12-03), respuestas: precios del administrativo; el administrador asigna grupo; envío automático.
 - L4 (2026-12-03): «Sí, aprobada» (spec y propuestas C-01..C-03).
-- Siguiente: T1.
+- 2026-12-03: base del CRM restaurada tras la prueba. Conversiones de módulos del catálogo demo quedan con error al reintentar (no existen en el SIS).
+- Siguiente: configurar SIS_URL y SIS_TOKEN para uso real; acuerdo del equipo (D-02, D-03); aviso al Grupo 5.
