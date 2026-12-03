@@ -22,3 +22,4 @@ S1 `specs/023-listas-y-selectores/spec.md`, aprobada el 2026-12-03.
 - Hecho L4. Además se corrigió que la caja de búsqueda se reiniciaba en cada render (efecto dependía de valorDe). Navegador: Grupos como Administrador.
 - L5 (2026-12-03) "esta casi perfecto para stosc caso ccreo que tenemos que reducri el firntro de tipo de orden creo que en intenret exite filtro en ocono para y debe haber algo para poder filtrar" -> RF-03: icono con menú de orden junto a Buscar.
 - L6 (2026-12-03) "ok esta bien ese componente de calendario esta bien y tambien para lo que es el filtro de la bitacora esta bien ?o se peude mejorar" / "Sí, las dos" -> RF-17..20, C-07. Sin revisar en navegador: calendario desplegado y fecha de fin en grupos y ediciones.
+- L7 (2026-12-03) "mejorar la distribucion de los filtros para no tener tan pesado estos filtros" (sobre la tarjeta de la Bitácora) -> RF-19 cambiado, T7 reabierta y cerrada con el commit "fix: aligerar los filtros de bitacora".

@@ -43,7 +43,7 @@ export default function Bitacora() {
     const hasta = valorDe('hasta');
     const atajo = atajoAplicado(desde, hasta);
     const hayFiltros = Boolean(valorDe('q') || valorDe('evento') || desde || hasta);
-    const claseFiltro = `${claseControl} min-h-9! w-auto! rounded-full! py-1! text-sm`;
+    const claseFecha = 'cursor-pointer bg-transparent py-1 text-sm text-(--color-texto) focus:outline-none';
 
     return (
         <section>
@@ -52,7 +52,7 @@ export default function Bitacora() {
                 subtitulo="Registro persistente de inicios de sesión, intentos fallidos, IPs y accesos a los recursos."
             />
 
-            <div className="superficie mb-6 flex flex-col gap-4 rounded-xl p-4 shadow-sm">
+            <div className="superficie mb-6 flex flex-col gap-3 rounded-xl p-4 shadow-sm">
                 <BuscadorDeLista
                     valor={busqueda}
                     placeholder="Recurso, IP o correo"
@@ -62,46 +62,22 @@ export default function Bitacora() {
                         setBusqueda('');
                         filtrar('q', '');
                     }}
-                />
+                >
+                    <select
+                        aria-label="Evento"
+                        className={`${claseControl} min-h-9! w-auto! rounded-full! py-1! text-sm`}
+                        value={valorDe('evento')}
+                        onChange={(e) => filtrar('evento', e.target.value)}
+                    >
+                        {EVENTOS.map((e) => (
+                            <option key={e.valor} value={e.valor}>
+                                {e.etiqueta}
+                            </option>
+                        ))}
+                    </select>
+                </BuscadorDeLista>
 
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-(--color-borde) pt-4 text-sm font-medium text-(--color-texto-suave)">
-                    <label className="flex items-center gap-2">
-                        Evento
-                        <select
-                            className={claseFiltro}
-                            value={valorDe('evento')}
-                            onChange={(e) => filtrar('evento', e.target.value)}
-                        >
-                            {EVENTOS.map((e) => (
-                                <option key={e.valor} value={e.valor}>
-                                    {e.etiqueta}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    <label className="flex items-center gap-2">
-                        Desde
-                        <input
-                            type="date"
-                            className={claseFiltro}
-                            value={desde}
-                            max={hasta || undefined}
-                            onChange={(e) => filtrar('desde', e.target.value)}
-                        />
-                    </label>
-
-                    <label className="flex items-center gap-2">
-                        Hasta
-                        <input
-                            type="date"
-                            className={claseFiltro}
-                            value={hasta}
-                            min={desde || undefined}
-                            onChange={(e) => filtrar('hasta', e.target.value)}
-                        />
-                    </label>
-
+                <div className="flex flex-wrap items-center gap-3 text-sm text-(--color-texto-suave)">
                     <div role="group" aria-label="Atajos de fecha" className="flex flex-wrap gap-1 rounded-full bg-(--color-superficie-2) p-1">
                         {ATAJOS_DE_FECHA.map(([dias, etiqueta]) => (
                             <button
@@ -110,7 +86,7 @@ export default function Bitacora() {
                                 aria-pressed={atajo === dias}
                                 // Pulsar el atajo marcado quita el rango.
                                 onClick={() => filtrarVarios(atajo === dias ? { desde: '', hasta: '' } : rangoDeAtajo(dias))}
-                                className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                                className={`cursor-pointer rounded-full px-3 py-1 text-sm font-medium transition-colors ${
                                     atajo === dias
                                         ? 'bg-(--color-superficie) text-(--color-acento) shadow-sm'
                                         : 'text-(--color-texto-suave) hover:text-(--color-texto)'
@@ -121,8 +97,36 @@ export default function Bitacora() {
                         ))}
                     </div>
 
+                    {/* Las dos fechas son un solo control: un rango. */}
+                    <div className="flex flex-wrap items-center gap-x-4 rounded-3xl border border-(--color-borde) px-4 py-0.5 focus-within:border-(--color-acento) focus-within:ring-2 focus-within:ring-(--color-realce)/30">
+                        <label className="flex items-center gap-2">
+                            Desde
+                            <input
+                                type="date"
+                                className={claseFecha}
+                                value={desde}
+                                max={hasta || undefined}
+                                onChange={(e) => filtrar('desde', e.target.value)}
+                            />
+                        </label>
+                        <label className="flex items-center gap-2">
+                            Hasta
+                            <input
+                                type="date"
+                                className={claseFecha}
+                                value={hasta}
+                                min={desde || undefined}
+                                onChange={(e) => filtrar('hasta', e.target.value)}
+                            />
+                        </label>
+                    </div>
+
                     {hayFiltros && (
-                        <button type="button" onClick={limpiarFiltros} className="btn btn-secundario min-h-9! rounded-full! px-4! text-xs">
+                        <button
+                            type="button"
+                            onClick={limpiarFiltros}
+                            className="ml-auto cursor-pointer px-2 py-1 font-medium text-(--color-acento) hover:underline"
+                        >
                             Quitar filtros
                         </button>
                     )}
