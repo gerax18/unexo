@@ -4,7 +4,7 @@ Ramas: `feat/019-integracion-crm` (SIS), `integracion-proyecto` (CRM, sin push).
 
 ## Specs
 
-`specs/019-integracion-crm/spec.md` (RF-01..RF-17, CA-01..CA-10). Es la fuente; no se duplica aquí.
+`specs/019-integracion-crm/spec.md` (RF-01..RF-22, CA-01..CA-14). Es la fuente; no se duplica aquí.
 
 ## Tasks
 
@@ -16,6 +16,8 @@ Ramas: `feat/019-integracion-crm` (SIS), `integracion-proyecto` (CRM, sin push).
 - [x] T5 Punta a punta con SIS temporal (SQLite, puerto 8002): CA-01..CA-04 y CA-06 observados; CA-05 por test del SIS
 - [x] T6 SIS: recibir y listar clientes del CRM (RF-15..RF-17) — inline; RED→GREEN (5 tests), suite 493 verdes + 6 fallas previas, build ok
 - [x] T7 CRM: enviar prospectos al SIS (RF-12..RF-14) — inline; 16 enviados dos veces sin duplicar, SIS caído avisa, cambio de prospecto llega
+- [x] T8 SIS: guardar y mostrar total, pagado y saldo (RF-20, RF-21) — inline; RED→GREEN (3 tests)
+- [x] T9 CRM: enviar y reenviar el saldo (RF-18, RF-19, RF-22) — inline; orden 900 Bs contra SIS temporal: saldo 600 y luego 300 sin duplicar, CRM revertido
 
 ## Log
 
@@ -27,3 +29,5 @@ Ramas: `feat/019-integracion-crm` (SIS), `integracion-proyecto` (CRM, sin push).
 - Siguiente: configurar SIS_URL y SIS_TOKEN para uso real; acuerdo del equipo (D-02, D-03); aviso al Grupo 5.
 - L5 (2026-12-03): «el problema que aun pillamos es que no se refleja al momento de ver los clientes o suarios dentro del sistema [...]». Causa: servidor del SIS apagado y ningún comprador enviable. Elegido «Todos los clientes»; ampliación de spec «Sí, aprobada».
 - 2026-12-03: base local del SIS migrada; 16 clientes visibles en /clientes-crm. Envío automático probado desde consola, no desde el formulario del CRM. Riesgo: item 6 (el CRM no tiene tests); verificación independiente y review pendientes.
+- L6 (2026-12-03): «1ª cuota y ver saldo»; ampliación «Sí, aprobada».
+- 2026-12-03: sin probar: aprobar una cuota desde las pantallas del CRM (manual o Stripe), botón «Enviar clientes al SIS» y pantallas de saldo en navegador. Riesgo: items 1 (columnas nuevas) y 6 (CRM sin tests); verificación independiente y review pendientes.
