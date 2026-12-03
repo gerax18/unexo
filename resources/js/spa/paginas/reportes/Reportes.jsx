@@ -7,6 +7,7 @@ import AvisoError from '../../componentes/AvisoError';
 import { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
+import BarrasRanking from '../../componentes/graficos/BarrasRanking';
 import GrupoDeFiltro from '../../componentes/GrupoDeFiltro';
 import Icono from '../../componentes/Icono';
 import Insignia from '../../componentes/Insignia';
@@ -16,6 +17,7 @@ import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
 import usePaginaLocal from '../../hooks/usePaginaLocal';
 import { PERIODOS, periodoAplicado, rangoDePeriodo } from '../../lib/fechas';
+import { graficoDe } from '../../lib/graficoDeReporte';
 import { vistaEnPantalla } from '../../lib/reporteEnPantalla';
 
 const REPORTES = [
@@ -128,8 +130,22 @@ function SeccionReporte({ clave, seccion, avisoSinDatos }) {
                                     {celda.texto}
                                     {celda.insignia && <Insignia tono={celda.insignia.tono}>{celda.insignia.texto}</Insignia>}
                                 </span>
+                                {celda.barra !== undefined && (
+                                    // El valor ya está escrito arriba: la barra solo ayuda a comparar.
+                                    <span
+                                        aria-hidden="true"
+                                        className="mt-1 block h-1.5 w-24 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--color-acento)_12%,transparent)]"
+                                    >
+                                        <span
+                                            className="block h-full rounded-full bg-(--color-acento)"
+                                            style={{ width: `${celda.barra * 100}%` }}
+                                        />
+                                    </span>
+                                )}
                                 {celda.detalle && (
-                                    <span className="block text-xs text-(--color-texto-suave)">{celda.detalle}</span>
+                                    <span className={`block text-xs text-(--color-texto-suave) ${celda.detalleFijo ? 'whitespace-pre' : ''}`}>
+                                        {celda.detalle}
+                                    </span>
                                 )}
                             </td>
                         ))}
@@ -252,6 +268,7 @@ export default function Reportes() {
         }
     }
 
+    const grafico = reporte && graficoDe(activo, reporte.secciones[0]);
     const puedeDescargar = !cargando && reporte && !aviso && Object.keys(errores).length === 0;
     const filtro = (campo) => parametros.get(campo) ?? '';
 
@@ -513,6 +530,8 @@ export default function Reportes() {
                             {reporte.aviso_sin_datos}
                         </div>
                     )}
+
+                    {grafico && <BarrasRanking {...grafico} />}
 
                     {reporte.secciones.map((seccion) => (
                         <SeccionReporte

@@ -43,7 +43,15 @@ const UNIONES = {
     ],
     ocupacion: [
         { titulo: 'Grupo', de: ['Grupo', 'Módulo'], celda: (grupo, modulo) => ({ texto: grupo, detalle: modulo }) },
-        periodo,
+        {
+            titulo: 'Período y horario',
+            de: ['Inicio', 'Fin', 'Horario'],
+            // Un día por línea: en una sola columna estrecha el horario se cortaba mal.
+            celda: (inicio, fin, horario = VACIO) => ({
+                ...periodo.celda(inicio, fin),
+                ...(horario !== VACIO && { detalle: horario.split(', ').join('\n'), detalleFijo: true }),
+            }),
+        },
         {
             titulo: 'Aula',
             de: ['Aula', 'Capacidad'],
@@ -76,9 +84,13 @@ const UNIONES = {
     ],
 };
 
+/** Columna que además se compara con una barra (025 RF-15). */
+const CON_BARRA = { ocupacion: 'Inscritos', ediciones: 'Matrículas' };
+
 export function vistaEnPantalla(clave, seccion) {
     const titulos = seccion.columnas.map((c) => c.titulo);
-    const uniones = (UNIONES[clave] ?? []).filter((u) => u.de.every((t) => titulos.includes(t)));
+    const uniones = (UNIONES[clave] ?? []).filter((u) => u.de.every((t) => titulos.includes(t) || t === 'Horario'));
+    // La primera columna de cada unión conserva el lugar; las demás desaparecen.
     const absorbidas = new Set(uniones.flatMap((u) => u.de.slice(1)));
 
     const planes = seccion.columnas.flatMap((columna, i) => {
@@ -94,6 +106,14 @@ export function vistaEnPantalla(clave, seccion) {
                 : (fila) => ({ texto: fila[i] });
         return [{ titulo: columna.titulo, numerica: ['entero', 'monto'].includes(columna.tipo), celda }];
     });
+
+    const medida = titulos.indexOf(CON_BARRA[clave]);
+    const tope = medida < 0 ? 0 : Math.max(0, ...seccion.filas.map((fila) => Number(fila[medida])));
+    const plan = tope > 0 && planes.find((p) => p.titulo === CON_BARRA[clave]);
+    if (plan) {
+        const { celda } = plan;
+        plan.celda = (fila) => ({ ...celda(fila), barra: Number(fila[medida]) / tope });
+    }
 
     return {
         columnas: planes.map(({ titulo, numerica }) => ({ titulo, numerica })),
