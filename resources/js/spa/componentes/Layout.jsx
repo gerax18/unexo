@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { conBase } from '../base';
 import { useTema } from '../tema/TemaContext';
 import AtajosSistema from './AtajosSistema';
+import BotonesDesplazamiento from './BotonesDesplazamiento';
 import BuscadorGlobal from './BuscadorGlobal';
 import Icono from './Icono';
 import PanelAccesibilidad from './PanelAccesibilidad';
@@ -418,6 +419,7 @@ export default function Layout() {
                         </div>
                         <PieDePagina />
                     </main>
+                    <BotonesDesplazamiento contenedor="contenido" />
                 </div>
             </div>
         </div>
