@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\EstadoPlanificacion;
+use App\Models\Cohorte;
+use App\Models\Programa;
+use App\Support\Reporte;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/** Reporte de solo lectura: ediciones por programa y período (018 RF-58..61). */
+class ReporteEdicionesService
+{
+    /** @param array{programa_id?: string, estado?: string, desde?: string, hasta?: string} $filtros ya validados */
+    public function generar(array $filtros = []): Reporte
+    {
+        $generadoEn = Reporte::ahora();
+        $ediciones = $this->ediciones($filtros);
+        $total = $ediciones->count();
+
+        return new Reporte(
+            titulo: 'Reporte de ediciones',
+            archivo: 'ediciones',
+            generadoEn: $generadoEn,
+            filtros: $this->describirFiltros($filtros),
+            totales: [['etiqueta' => 'Total de ediciones', 'valor' => $total]],
+            secciones: $total === 0 ? [] : [$this->porEstado($ediciones), $this->detalle($ediciones)],
+            sinDatos: $total === 0,
+            horizontal: true,
+        );
+    }
+
+    private function ediciones(array $filtros): Collection
+    {
+        return Cohorte::query()
+            ->with('programa:id,nombre')
+            // Histórico: todos los grupos y todas las matrículas, en cualquier estado.
+            ->withCount(['grupos', 'matriculas'])
+            ->when($filtros['programa_id'] ?? null, fn ($q, $id) => $q->where('programa_id', $id))
+            ->when($filtros['estado'] ?? null, fn ($q, $estado) => $q->where('estado', $estado))
+            // Solapamiento con el rango, ambos extremos incluidos.
+            ->when($filtros['hasta'] ?? null, fn ($q, $hasta) => $q->whereDate('fecha_inicio', '<=', $hasta))
+            ->when($filtros['desde'] ?? null, fn ($q, $desde) => $q->whereDate('fecha_fin', '>=', $desde))
+            ->orderBy(Programa::select('nombre')->whereColumn('programas.id', 'cohortes.programa_id'))
+            ->orderByDesc('fecha_inicio')
+            ->orderBy('nombre')
+            ->orderBy('id')
+            ->get();
+    }
+
+    private function porEstado(Collection $ediciones): array
+    {
+        return [
+            'titulo' => 'Ediciones por estado',
+            'columnas' => [['titulo' => 'Estado', 'tipo' => 'texto'], ['titulo' => 'Cantidad', 'tipo' => 'entero']],
+            'filas' => array_map(
+                fn (EstadoPlanificacion $estado) => [$estado->label(), $ediciones->where('estado', $estado)->count()],
+                EstadoPlanificacion::cases(),
+            ),
+        ];
+    }
+
+    private function detalle(Collection $ediciones): array
+    {
+        return [
+            'titulo' => 'Ediciones',
+            'columnas' => [
+                ['titulo' => 'Programa', 'tipo' => 'texto'],
+                ['titulo' => 'Edición', 'tipo' => 'texto'],
+                ['titulo' => 'Inicio', 'tipo' => 'fecha'],
+                ['titulo' => 'Fin', 'tipo' => 'fecha'],
+                ['titulo' => 'Estado', 'tipo' => 'texto'],
+                ['titulo' => 'Grupos', 'tipo' => 'entero'],
+                ['titulo' => 'Matrículas', 'tipo' => 'entero'],
+            ],
+            'filas' => $ediciones->map(fn (Cohorte $edicion) => [
+                $edicion->programa->nombre,
+                $edicion->nombre,
+                $edicion->fecha_inicio,
+                $edicion->fecha_fin,
+                $edicion->estado->label(),
+                (int) $edicion->grupos_count,
+                (int) $edicion->matriculas_count,
+            ])->all(),
+        ];
+    }
+
+    private function describirFiltros(array $filtros): array
+    {
+        $fecha = fn (?string $valor) => $valor ? Carbon::createFromFormat('Y-m-d', $valor)->format('d/m/Y') : 'Todos';
+
+        return [
+            ['etiqueta' => 'Programa', 'valor' => isset($filtros['programa_id']) ? Programa::find($filtros['programa_id'])?->nombre ?? 'Todos' : 'Todos'],
+            ['etiqueta' => 'Estado', 'valor' => EstadoPlanificacion::tryFrom($filtros['estado'] ?? '')?->label() ?? 'Todos'],
+            ['etiqueta' => 'Período desde', 'valor' => $fecha($filtros['desde'] ?? null)],
+            ['etiqueta' => 'Período hasta', 'valor' => $fecha($filtros['hasta'] ?? null)],
+        ];
+    }
+}

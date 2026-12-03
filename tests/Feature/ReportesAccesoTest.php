@@ -22,6 +22,15 @@ class ReportesAccesoTest extends TestCase
         '/api/panel/reportes/catalogo',
         '/api/panel/reportes/catalogo/pdf',
         '/api/panel/reportes/catalogo/excel',
+        '/api/panel/reportes/usuarios',
+        '/api/panel/reportes/usuarios/pdf',
+        '/api/panel/reportes/usuarios/excel',
+        '/api/panel/reportes/ediciones',
+        '/api/panel/reportes/ediciones/pdf',
+        '/api/panel/reportes/ediciones/excel',
+        '/api/panel/reportes/matriculas-nominal',
+        '/api/panel/reportes/matriculas-nominal/pdf',
+        '/api/panel/reportes/matriculas-nominal/excel',
     ];
 
     private function usuario(Rol $rol): User
