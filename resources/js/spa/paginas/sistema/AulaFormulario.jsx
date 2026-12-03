@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import Campo, { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
@@ -80,9 +81,9 @@ export default function AulaFormulario() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {!noDisponible && (

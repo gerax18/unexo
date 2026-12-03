@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import AvisoError from '../../componentes/AvisoError';
 import BuscadorDeLista from '../../componentes/BuscadorDeLista';
 import { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Insignia, { tonoEstado } from '../../componentes/Insignia';
 import Paginacion from '../../componentes/Paginacion';
+import RangoDeFechas from '../../componentes/RangoDeFechas';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
 import vacioDeLista from '../../componentes/vacioDeLista';
@@ -43,7 +45,6 @@ export default function Bitacora() {
     const hasta = valorDe('hasta');
     const atajo = atajoAplicado(desde, hasta);
     const hayFiltros = Boolean(valorDe('q') || valorDe('evento') || desde || hasta);
-    const claseFecha = 'cursor-pointer bg-transparent py-1 text-sm text-(--color-texto) focus:outline-none';
 
     return (
         <section>
@@ -97,29 +98,7 @@ export default function Bitacora() {
                         ))}
                     </div>
 
-                    {/* Las dos fechas son un solo control: un rango. */}
-                    <div className="flex flex-wrap items-center gap-x-4 rounded-3xl border border-(--color-borde) px-4 py-0.5 focus-within:border-(--color-acento) focus-within:ring-2 focus-within:ring-(--color-realce)/30">
-                        <label className="flex items-center gap-2">
-                            Desde
-                            <input
-                                type="date"
-                                className={claseFecha}
-                                value={desde}
-                                max={hasta || undefined}
-                                onChange={(e) => filtrar('desde', e.target.value)}
-                            />
-                        </label>
-                        <label className="flex items-center gap-2">
-                            Hasta
-                            <input
-                                type="date"
-                                className={claseFecha}
-                                value={hasta}
-                                min={desde || undefined}
-                                onChange={(e) => filtrar('hasta', e.target.value)}
-                            />
-                        </label>
-                    </div>
+                    <RangoDeFechas desde={desde} hasta={hasta} alCambiar={filtrar} />
 
                     {hayFiltros && (
                         <button
@@ -134,9 +113,9 @@ export default function Bitacora() {
             </div>
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}

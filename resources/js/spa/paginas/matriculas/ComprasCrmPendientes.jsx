@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import cliente from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import TablaDatos from '../../componentes/TablaDatos';
 import { formatoFecha } from '../../lib/fechas';
 import SaldoCrm from './SaldoCrm';
@@ -33,9 +34,9 @@ export default function ComprasCrmPendientes() {
 
     if (aviso) {
         return (
-            <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+            <AvisoError className="mb-4">
                 {aviso}
-            </p>
+            </AvisoError>
         );
     }
 

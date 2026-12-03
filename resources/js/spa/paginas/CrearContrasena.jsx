@@ -2,6 +2,7 @@ import { useState } from 'react';
 import cliente, { ErrorDeValidacion, prepararCsrf } from '../api/cliente';
 import { conBase } from '../base';
 import Campo, { claseControl } from '../componentes/Campo';
+import AvisoError from '../componentes/AvisoError';
 import Icono from '../componentes/Icono';
 import PedirEnlace from '../componentes/PedirEnlace';
 
@@ -70,18 +71,18 @@ export default function CrearContrasena() {
                     </p>
                 ) : vencido ? (
                     <>
-                        <p role="alert" className="my-4 text-sm font-medium text-(--color-error)">
+                        <AvisoError className="my-4">
                             {errores.token ?? 'El enlace está incompleto. Pide uno nuevo.'}
-                        </p>
+                        </AvisoError>
                         <PedirEnlace />
                     </>
                 ) : (
                     <>
                         <p className="mb-4 text-sm text-(--color-texto-suave)">Para {enlace.get('correo')}</p>
                         {aviso && (
-                            <p role="alert" className="mb-4 text-sm font-medium text-(--color-error)">
+                            <AvisoError className="mb-4">
                                 {aviso}
-                            </p>
+                            </AvisoError>
                         )}
                         <form onSubmit={enviar} noValidate className="space-y-2">
                             {campo('password', 'Contraseña nueva', 8)}

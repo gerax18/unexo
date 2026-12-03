@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { conBase } from '../../base';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import Campo, { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import DialogoConfirmacion from '../../componentes/DialogoConfirmacion';
@@ -109,9 +110,9 @@ export default function ClientesApi() {
             </div>
 
             {aviso && (
-                <p role="alert" className="superficie mb-6 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-6">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {tokenNuevo && (

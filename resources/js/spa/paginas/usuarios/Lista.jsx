@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import cliente from '../../api/cliente';
 import { useAuth } from '../../auth/AuthContext';
 import { conBase } from '../../base';
+import AvisoError from '../../componentes/AvisoError';
 import BarraHerramientas from '../../componentes/BarraHerramientas';
 import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
@@ -164,9 +165,9 @@ export default function UsuariosLista() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}

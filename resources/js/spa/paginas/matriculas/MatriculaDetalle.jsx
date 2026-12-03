@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
 import DialogoConfirmacion from '../../componentes/DialogoConfirmacion';
@@ -167,9 +168,9 @@ export default function MatriculaDetalle() {
     if (cargando) return <Cargador texto="Cargando" />;
     if (!matricula) {
         return (
-            <p role="alert" className="superficie border-(--color-error) p-4 text-sm text-(--color-error)">
+            <AvisoError>
                 {aviso ?? 'No se encontró la matrícula.'}
-            </p>
+            </AvisoError>
         );
     }
 
@@ -234,9 +235,9 @@ export default function MatriculaDetalle() {
             </div>
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             <dl className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">

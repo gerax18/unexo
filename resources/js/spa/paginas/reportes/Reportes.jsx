@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { claveCache, guardarCache, leerCache } from '../../api/cache';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
+import GrupoDeFiltro from '../../componentes/GrupoDeFiltro';
 import Icono from '../../componentes/Icono';
 import Paginacion from '../../componentes/Paginacion';
+import RangoDeFechas from '../../componentes/RangoDeFechas';
 import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
 import usePaginaLocal from '../../hooks/usePaginaLocal';
@@ -17,10 +20,9 @@ const REPORTES = [
         etiqueta: 'Matrículas',
         subtitulo: 'Estudiantes matriculados según fecha, programa, edición, estado y origen.',
         fechas: true,
-        labelDesde: 'Fecha de matrícula desde',
+        etiquetaFechas: 'Fecha de matrícula',
         programa: true,
         estado: true,
-        labelEstado: 'Estado de la matrícula',
         cohorte: true,
         extras: [{ campo: 'origen', etiqueta: 'Origen', opciones: 'origenes' }],
     },
@@ -29,9 +31,8 @@ const REPORTES = [
         etiqueta: 'Grupos',
         subtitulo: 'Grupos según período, edición, estado, tipo y modalidad.',
         fechas: true,
-        labelDesde: 'Período desde',
+        etiquetaFechas: 'Período',
         estado: true,
-        labelEstado: 'Estado del grupo',
         cohorte: true,
         extras: [
             { campo: 'tipo', etiqueta: 'Tipo', opciones: 'tipos' },
@@ -43,20 +44,18 @@ const REPORTES = [
         etiqueta: 'Ediciones',
         subtitulo: 'Ediciones de cada programa con su período, grupos y matrículas.',
         fechas: true,
-        labelDesde: 'Período desde',
+        etiquetaFechas: 'Período',
         programa: true,
         estado: true,
-        labelEstado: 'Estado de la edición',
     },
     {
         clave: 'usuarios',
         etiqueta: 'Usuarios',
         subtitulo: 'Usuarios según rol, estado y fecha de registro.',
         fechas: true,
-        labelDesde: 'Registrado desde',
+        etiquetaFechas: 'Registro',
         rol: true,
         estado: true,
-        labelEstado: 'Estado del usuario',
     },
 ];
 
@@ -65,14 +64,14 @@ const CLAVES_ANTERIORES = { 'matriculas-nominal': 'matriculas', catalogo: 'matri
 
 const CAMPOS_FILTRO = ['desde', 'hasta', 'programa_id', 'rol', 'estado', 'cohorte_id', 'origen', 'tipo', 'modalidad'];
 
-const leerFiltros = (parametros) => Object.fromEntries(CAMPOS_FILTRO.map((c) => [c, parametros.get(c) ?? '']));
-
 const ETIQUETA_ESTADO = {
     programado: 'Programado',
     en_curso: 'En curso',
     finalizado: 'Finalizado',
     cancelado: 'Cancelado',
 };
+
+const claseLista = `${claseControl} min-h-9! w-auto! max-w-full sm:max-w-72! rounded-full! py-1! text-sm`;
 
 /** El total y las descargas usan todas las filas: solo se pagina lo que se ve. */
 function SeccionReporte({ seccion, avisoSinDatos }) {
@@ -116,18 +115,12 @@ export default function Reportes() {
     const definicion = REPORTES.find((r) => r.clave === (CLAVES_ANTERIORES[pedido] ?? pedido)) ?? REPORTES[0];
     const activo = definicion.clave;
 
-    const [borrador, setBorrador] = useState(() => leerFiltros(parametros));
-
     const [reporte, setReporte] = useState(null);
     const [opciones, setOpciones] = useState({});
     const [errores, setErrores] = useState({});
     const [aviso, setAviso] = useState(null);
     const [cargando, setCargando] = useState(true);
     const [descargando, setDescargando] = useState(null);
-
-    useEffect(() => {
-        setBorrador(leerFiltros(parametros));
-    }, [parametros]);
 
     const consulta = new URLSearchParams();
     for (const campo of CAMPOS_FILTRO) {
@@ -136,7 +129,11 @@ export default function Reportes() {
     }
     const query = consulta.toString();
 
+    // Al filtrar seguido, una respuesta vieja no debe pisar a la última.
+    const turno = useRef(0);
+
     const cargar = useCallback(async (clave, q) => {
+        const mio = ++turno.current;
         const llave = claveCache(`/reportes/${clave}`, q);
         const enCache = leerCache(llave);
         if (enCache) {
@@ -151,18 +148,20 @@ export default function Reportes() {
         try {
             const { data } = await cliente.get(`/reportes/${clave}${q ? `?${q}` : ''}`);
             guardarCache(llave, data);
+            if (mio !== turno.current) return;
             setReporte(data);
             if (data.opciones) setOpciones(data.opciones);
         } catch (error) {
+            if (mio !== turno.current) return;
             if (!enCache) setReporte(null);
             if (error instanceof ErrorDeValidacion) {
+                // Se muestran junto a su filtro, sin repetirlos en un aviso general.
                 setErrores(Object.fromEntries(Object.entries(error.errores).map(([c, l]) => [c, l[0]])));
-                setAviso('Revisa los filtros seleccionados.');
             } else if (!enCache) {
                 setAviso(error.message);
             }
         } finally {
-            setCargando(false);
+            if (mio === turno.current) setCargando(false);
         }
     }, []);
 
@@ -170,12 +169,11 @@ export default function Reportes() {
         cargar(activo, query);
     }, [cargar, activo, query]);
 
-    function aplicarFiltros(e) {
-        e.preventDefault();
-        const siguiente = new URLSearchParams({ r: activo });
-        for (const campo of CAMPOS_FILTRO) {
-            if (borrador[campo]) siguiente.set(campo, borrador[campo]);
-        }
+    function filtrar(campo, valor) {
+        const siguiente = new URLSearchParams(parametros);
+        siguiente.set('r', activo);
+        if (valor) siguiente.set(campo, valor);
+        else siguiente.delete(campo);
         setParametros(siguiente);
     }
 
@@ -217,7 +215,55 @@ export default function Reportes() {
         }
     }
 
-    const puedeDescargar = !cargando && reporte && !aviso;
+    const puedeDescargar = !cargando && reporte && !aviso && Object.keys(errores).length === 0;
+    const filtro = (campo) => parametros.get(campo) ?? '';
+
+    const listas = [
+        definicion.programa && {
+            campo: 'programa_id',
+            etiqueta: 'Programa',
+            todos: 'Todos los programas',
+            opciones: (opciones.programas ?? []).map((p) => [String(p.id), p.nombre]),
+        },
+        definicion.cohorte && {
+            campo: 'cohorte_id',
+            etiqueta: 'Edición',
+            todos: 'Todas las ediciones',
+            opciones: (opciones.cohortes ?? []).map((c) => [
+                String(c.id),
+                c.programa?.nombre ? `${c.programa.nombre} · ${c.nombre}` : c.nombre,
+            ]),
+        },
+    ].filter(Boolean);
+
+    const grupos = [
+        definicion.rol && {
+            campo: 'rol',
+            etiqueta: 'Rol',
+            opciones: (opciones.roles ?? []).map((o) => [o.value, o.label]),
+        },
+        definicion.estado && {
+            campo: 'estado',
+            etiqueta: 'Estado',
+            opciones: (opciones.estados ?? []).map((o) =>
+                typeof o === 'string' ? [o, ETIQUETA_ESTADO[o] ?? o] : [o.value, o.label],
+            ),
+        },
+        ...(definicion.extras ?? []).map((extra) => ({
+            campo: extra.campo,
+            etiqueta: extra.etiqueta,
+            todos: extra.campo === 'modalidad' ? 'Todas' : 'Todos',
+            opciones: (opciones[extra.opciones] ?? []).map((o) => [o.value, o.label]),
+        })),
+    ].filter(Boolean);
+
+    const errorDe = (campo) =>
+        errores[campo] && (
+            <p className="campo-error">
+                <Icono nombre="alerta" className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{errores[campo]}</span>
+            </p>
+        );
 
     return (
         <section>
@@ -250,176 +296,79 @@ export default function Reportes() {
                 })}
             </nav>
 
-                <form onSubmit={aplicarFiltros} noValidate className="superficie mb-6 rounded-xl p-6 shadow-sm">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        {definicion.fechas && (
-                            <>
-                                <label>
-                                    <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                        {definicion.labelDesde}
-                                    </span>
-                                    <input
-                                        type="date"
-                                        className={claseControl}
-                                        max={borrador.hasta || undefined}
-                                        value={borrador.desde}
-                                        onChange={(e) => setBorrador((b) => ({ ...b, desde: e.target.value }))}
-                                    />
-                                    {errores.desde && (
-                                        <span className="mt-1 block text-xs text-(--color-error)">{errores.desde}</span>
-                                    )}
-                                </label>
-                                <label>
-                                    <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                        Hasta
-                                    </span>
-                                    <input
-                                        type="date"
-                                        className={claseControl}
-                                        min={borrador.desde || undefined}
-                                        value={borrador.hasta}
-                                        onChange={(e) => setBorrador((b) => ({ ...b, hasta: e.target.value }))}
-                                    />
-                                    {errores.hasta && (
-                                        <span className="mt-1 block text-xs text-(--color-error)">{errores.hasta}</span>
-                                    )}
-                                </label>
-                            </>
-                        )}
+            <div className="superficie mb-6 flex flex-col gap-4 rounded-2xl p-4 shadow-sm">
+                <div className="flex flex-wrap items-start gap-3">
+                    {definicion.fechas && (
+                        <div className="max-w-full">
+                            <RangoDeFechas
+                                etiqueta={definicion.etiquetaFechas}
+                                desde={filtro('desde')}
+                                hasta={filtro('hasta')}
+                                alCambiar={filtrar}
+                            />
+                            {errorDe('desde')}
+                            {errorDe('hasta')}
+                        </div>
+                    )}
+                    {listas.map((l) => (
+                        <div key={l.campo} className="max-w-full">
+                            <select
+                                aria-label={l.etiqueta}
+                                aria-invalid={errores[l.campo] ? true : undefined}
+                                className={claseLista}
+                                value={filtro(l.campo)}
+                                onChange={(e) => filtrar(l.campo, e.target.value)}
+                            >
+                                <option value="">{l.todos}</option>
+                                {l.opciones.map(([valor, etiqueta]) => (
+                                    <option key={valor} value={valor}>
+                                        {etiqueta}
+                                    </option>
+                                ))}
+                            </select>
+                            {errorDe(l.campo)}
+                        </div>
+                    ))}
+                </div>
 
-                        {definicion.programa && (
-                            <label>
-                                <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                    Programa
-                                </span>
-                                <select
-                                    className={claseControl}
-                                    value={borrador.programa_id}
-                                    onChange={(e) => setBorrador((b) => ({ ...b, programa_id: e.target.value }))}
-                                >
-                                    <option value="">Todos</option>
-                                    {(opciones.programas ?? []).map((p) => (
-                                        <option key={p.id} value={p.id}>
-                                            {p.nombre}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errores.programa_id && (
-                                    <span className="mt-1 block text-xs text-(--color-error)">{errores.programa_id}</span>
-                                )}
-                            </label>
-                        )}
-
-                        {definicion.rol && (
-                            <label>
-                                <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                    Rol
-                                </span>
-                                <select
-                                    className={claseControl}
-                                    value={borrador.rol}
-                                    onChange={(e) => setBorrador((b) => ({ ...b, rol: e.target.value }))}
-                                >
-                                    <option value="">Todos</option>
-                                    {(opciones.roles ?? []).map((r) => (
-                                        <option key={r.value} value={r.value}>
-                                            {r.label}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errores.rol && (
-                                    <span className="mt-1 block text-xs text-(--color-error)">{errores.rol}</span>
-                                )}
-                            </label>
-                        )}
-
-                        {definicion.estado && (
-                            <label>
-                                <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                    {definicion.labelEstado}
-                                </span>
-                                <select
-                                    className={claseControl}
-                                    value={borrador.estado}
-                                    onChange={(e) => setBorrador((b) => ({ ...b, estado: e.target.value }))}
-                                >
-                                    <option value="">Todos</option>
-                                    {(opciones.estados ?? []).map((est) => {
-                                        const valor = typeof est === 'string' ? est : est.value;
-                                        return (
-                                            <option key={valor} value={valor}>
-                                                {est.label ?? ETIQUETA_ESTADO[valor] ?? valor}
-                                            </option>
-                                        );
-                                    })}
-                                </select>
-                                {errores.estado && (
-                                    <span className="mt-1 block text-xs text-(--color-error)">{errores.estado}</span>
-                                )}
-                            </label>
-                        )}
-
-                        {(definicion.extras ?? []).map((extra) => (
-                            <label key={extra.campo}>
-                                <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                    {extra.etiqueta}
-                                </span>
-                                <select
-                                    className={claseControl}
-                                    value={borrador[extra.campo]}
-                                    onChange={(e) => setBorrador((b) => ({ ...b, [extra.campo]: e.target.value }))}
-                                >
-                                    <option value="">{extra.campo === 'modalidad' ? 'Todas' : 'Todos'}</option>
-                                    {(opciones[extra.opciones] ?? []).map((o) => (
-                                        <option key={o.value} value={o.value}>
-                                            {o.label}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errores[extra.campo] && (
-                                    <span className="mt-1 block text-xs text-(--color-error)">{errores[extra.campo]}</span>
-                                )}
-                            </label>
+                {grupos.length > 0 && (
+                    <div className="flex flex-wrap items-start gap-x-8 gap-y-3 border-t border-(--color-borde) pt-4">
+                        {/* Van directo en la fila: cada control se mide contra ella. */}
+                        {grupos.map((g) => (
+                            <GrupoDeFiltro
+                                key={`${activo}-${g.campo}`}
+                                etiqueta={g.etiqueta}
+                                opciones={[['', g.todos ?? 'Todos'], ...g.opciones].map(([valor, etiqueta]) => ({
+                                    etiqueta,
+                                    activo: filtro(g.campo) === valor,
+                                    elegir: () => filtrar(g.campo, valor),
+                                }))}
+                            />
                         ))}
-
-                        {definicion.cohorte && (
-                            <label>
-                                <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                    Edición
-                                </span>
-                                <select
-                                    className={claseControl}
-                                    value={borrador.cohorte_id}
-                                    onChange={(e) => setBorrador((b) => ({ ...b, cohorte_id: e.target.value }))}
-                                >
-                                    <option value="">Todas</option>
-                                    {(opciones.cohortes ?? []).map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.programa?.nombre ? `${c.programa.nombre} · ${c.nombre}` : c.nombre}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errores.cohorte_id && (
-                                    <span className="mt-1 block text-xs text-(--color-error)">{errores.cohorte_id}</span>
-                                )}
-                            </label>
+                        {query && (
+                            <button
+                                type="button"
+                                onClick={quitarFiltros}
+                                className="ml-auto cursor-pointer px-2 py-1.5 text-sm font-medium text-(--color-acento) hover:underline"
+                            >
+                                Quitar filtros
+                            </button>
+                        )}
+                        {grupos.some((g) => errores[g.campo]) && (
+                            <div className="w-full">
+                                {grupos.map((g) => (
+                                    <div key={g.campo}>{errorDe(g.campo)}</div>
+                                ))}
+                            </div>
                         )}
                     </div>
-
-                    <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-(--color-borde) pt-4">
-                        <button type="submit" className="btn btn-primario">
-                            Aplicar filtros
-                        </button>
-                        <button type="button" onClick={quitarFiltros} className="btn btn-secundario">
-                            Quitar filtros
-                        </button>
-                    </div>
-                </form>
+                )}
+            </div>
 
             {aviso && (
-                <p role="alert" className="superficie mb-6 border-(--color-error) p-4 text-sm text-(--color-error)">
+                <AvisoError className="mb-6">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}

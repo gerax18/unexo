@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AvisoError from '../../componentes/AvisoError';
 import BarraHerramientas from '../../componentes/BarraHerramientas';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
@@ -61,9 +62,9 @@ export default function ClientesCrm() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}

@@ -5,6 +5,7 @@ import cliente from '../api/cliente';
 import { ACCIONES_RAPIDAS } from '../atajos';
 import { useAuth } from '../auth/AuthContext';
 import { conBase } from '../base';
+import AvisoError from '../componentes/AvisoError';
 import Cargador from '../componentes/Cargador';
 import EncabezadoPagina from '../componentes/EncabezadoPagina';
 import Icono from '../componentes/Icono';
@@ -131,9 +132,9 @@ export default function Panel() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-6 border-(--color-error) p-4 text-sm text-(--color-error)">
+                <AvisoError className="mb-6">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             <nav aria-labelledby="titulo-acciones" className="superficie mb-8 rounded-xl p-6 shadow-sm">

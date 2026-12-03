@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import BotonAccion from '../../componentes/BotonAccion';
 import Campo, { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
@@ -148,9 +149,9 @@ export default function EdicionDetalle() {
                 />
 
                 {aviso && (
-                    <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                    <AvisoError className="mb-4">
                         {aviso}
-                    </p>
+                    </AvisoError>
                 )}
 
                 <div className="superficie max-w-3xl overflow-hidden rounded-xl shadow-sm">
@@ -283,9 +284,9 @@ export default function EdicionDetalle() {
             </div>
 
             {aviso && (
-                <p role="alert" className="superficie mb-6 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-6">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             <div className="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">

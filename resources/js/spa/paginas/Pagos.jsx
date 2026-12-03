@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { claveCache, guardarCache, leerCache } from '../api/cache';
 import cliente, { ErrorDeValidacion } from '../api/cliente';
 import { useAuth } from '../auth/AuthContext';
+import AvisoError from '../componentes/AvisoError';
 import Campo, { claseControl } from '../componentes/Campo';
 import Cargador from '../componentes/Cargador';
 import DialogoConfirmacion from '../componentes/DialogoConfirmacion';
@@ -289,9 +290,9 @@ export default function Pagos() {
             )}
 
             {aviso && (
-                <p role="alert" className="superficie border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError>
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {avisoRetorno && (

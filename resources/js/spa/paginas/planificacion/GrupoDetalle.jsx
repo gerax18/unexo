@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import cliente from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
@@ -35,9 +36,9 @@ export default function GrupoDetalle() {
     if (cargando) return <Cargador texto="Cargando" />;
     if (aviso) {
         return (
-            <p role="alert" className="superficie border-(--color-error) p-4 text-sm text-(--color-error)">
+            <AvisoError>
                 {aviso}
-            </p>
+            </AvisoError>
         );
     }
 

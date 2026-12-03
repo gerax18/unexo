@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import AvisoError from '../../componentes/AvisoError';
 import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
@@ -27,9 +28,9 @@ export default function Aulas() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-6 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-6">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}

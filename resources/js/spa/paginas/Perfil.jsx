@@ -2,6 +2,7 @@ import { useState } from 'react';
 import cliente, { ErrorDeValidacion } from '../api/cliente';
 import { useAuth } from '../auth/AuthContext';
 import { conBase } from '../base';
+import AvisoError from '../componentes/AvisoError';
 import Campo, { claseControl } from '../componentes/Campo';
 import EncabezadoPagina from '../componentes/EncabezadoPagina';
 import Icono from '../componentes/Icono';
@@ -87,9 +88,9 @@ export default function Perfil() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             <form onSubmit={enviar} noValidate className="superficie overflow-hidden rounded-xl shadow-sm">

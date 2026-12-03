@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { claveCache, guardarCache, leerCache } from '../../api/cache';
 import cliente from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import BarrasRanking from '../../componentes/graficos/BarrasRanking';
@@ -30,9 +31,9 @@ export default function Dashboard() {
 
     if (aviso) {
         return (
-            <p role="alert" className="superficie border-(--color-error) p-4 text-sm text-(--color-error)">
+            <AvisoError>
                 {aviso}
-            </p>
+            </AvisoError>
         );
     }
 

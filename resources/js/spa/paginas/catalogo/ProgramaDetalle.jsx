@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import cliente from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
 import Icono from '../../componentes/Icono';
@@ -52,9 +53,9 @@ export default function ProgramaDetalle() {
     if (cargando) return <Cargador texto="Cargando" />;
     if (!programa) {
         return (
-            <p role="alert" className="superficie border-(--color-error) p-4 text-sm text-(--color-error)">
+            <AvisoError>
                 {aviso ?? 'No se encontró el programa.'}
-            </p>
+            </AvisoError>
         );
     }
 
@@ -109,9 +110,9 @@ export default function ProgramaDetalle() {
             </div>
 
             {aviso && (
-                <p role="alert" className="superficie my-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="my-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             <div className="mt-10 mb-4 flex items-center justify-between">
