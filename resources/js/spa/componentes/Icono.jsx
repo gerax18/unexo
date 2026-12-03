@@ -22,6 +22,7 @@ const TRAZOS = {
     volver: 'M19 12H5M12 19l-7-7 7-7',
     siguiente: 'M5 12h14M12 5l7 7-7 7',
     subir: 'm18 15-6-6-6 6',
+    ordenar: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4',
     'flecha-arriba': 'M12 19V5M5 12l7-7 7 7',
     'flecha-abajo': 'M12 5v14M19 12l-7 7-7-7',
     bajar: 'm6 9 6 6 6-6',

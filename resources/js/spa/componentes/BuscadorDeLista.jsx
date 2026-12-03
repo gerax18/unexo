@@ -6,7 +6,7 @@ import Icono from './Icono';
  * Caja de búsqueda de una lista. Escribir no filtra: se busca con el botón, con Enter
  * o al elegir una sugerencia. Las sugerencias se piden cuando se deja de escribir.
  */
-export default function BuscadorDeLista({ valor, placeholder, alEscribir, alBuscar, alLimpiar, sugerir = null }) {
+export default function BuscadorDeLista({ valor, placeholder, alEscribir, alBuscar, alLimpiar, sugerir = null, children = null }) {
     const idLista = useId();
     const [sugerencias, setSugerencias] = useState([]);
     const [escribiendo, setEscribiendo] = useState(false);
@@ -137,6 +137,7 @@ export default function BuscadorDeLista({ valor, placeholder, alEscribir, alBusc
             <button type="submit" className="btn btn-primario min-h-9! rounded-full! px-5! text-sm">
                 Buscar
             </button>
+            {children}
         </form>
     );
 }

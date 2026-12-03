@@ -1,40 +1,72 @@
-import { CRITERIOS, ordenActual } from '../lib/orden';
-import { claseControl } from './Campo';
+import { useEffect, useRef, useState } from 'react';
+import { OPCIONES, ordenActual, parametrosDeOrden } from '../lib/orden';
 import Icono from './Icono';
 
-/** "Ordenar por" y botón de sentido; la elección viaja en la dirección de la página. */
+/** Icono que abre las formas de ordenar; la elección viaja en la dirección de la página. */
 export default function SelectorOrden({ valorDe, filtrarVarios }) {
-    const { criterio, sentido } = ordenActual(valorDe('orden'), valorDe('dir'));
-    const ascendente = sentido === 'asc';
-    const accion = `Orden ${ascendente ? 'ascendente' : 'descendente'}. Cambiar a ${ascendente ? 'descendente' : 'ascendente'}`;
+    const [abierto, setAbierto] = useState(false);
+    const caja = useRef(null);
+    const boton = useRef(null);
+    const actual = ordenActual(valorDe('orden'), valorDe('dir'));
+    const elegida = OPCIONES.find((o) => o.criterio === actual.criterio && o.sentido === actual.sentido);
+    const cambiado = elegida !== OPCIONES[0];
+    const nombre = `Ordenar: ${elegida.etiqueta}`;
+
+    useEffect(() => {
+        if (!abierto) return undefined;
+        const fuera = (e) => !caja.current.contains(e.target) && setAbierto(false);
+        const tecla = (e) => {
+            if (e.key !== 'Escape') return;
+            setAbierto(false);
+            boton.current.focus();
+        };
+        document.addEventListener('mousedown', fuera);
+        document.addEventListener('keydown', tecla);
+        return () => {
+            document.removeEventListener('mousedown', fuera);
+            document.removeEventListener('keydown', tecla);
+        };
+    }, [abierto]);
 
     return (
-        <div className="flex items-center gap-2">
-            <label className="flex items-center gap-2 text-sm text-(--color-texto-suave)">
-                <span className="whitespace-nowrap">Ordenar por</span>
-                <select
-                    className={`${claseControl} min-h-9! w-auto! rounded-full! py-1! text-sm`}
-                    value={criterio}
-                    onChange={(e) =>
-                        filtrarVarios({ orden: e.target.value === 'creacion' ? '' : e.target.value, dir: '' })
-                    }
-                >
-                    {CRITERIOS.map((c) => (
-                        <option key={c.valor} value={c.valor}>
-                            {c.etiqueta}
-                        </option>
-                    ))}
-                </select>
-            </label>
+        <div ref={caja} className="relative">
             <button
+                ref={boton}
                 type="button"
-                className="btn btn-secundario min-h-9! rounded-full! px-2.5!"
-                aria-label={accion}
-                title={accion}
-                onClick={() => filtrarVarios({ dir: ascendente ? 'desc' : 'asc' })}
+                className={`btn btn-secundario min-h-9! rounded-full! px-3! ${cambiado ? 'text-(--color-acento)! ring-2 ring-(--color-acento)/40' : ''}`}
+                aria-label={nombre}
+                title={nombre}
+                aria-haspopup="true"
+                aria-expanded={abierto}
+                onClick={() => setAbierto((v) => !v)}
             >
-                <Icono nombre={ascendente ? 'flecha-arriba' : 'flecha-abajo'} className="h-4 w-4" />
+                <Icono nombre="ordenar" className="h-4 w-4" />
             </button>
+            {abierto && (
+                <div
+                    role="group"
+                    aria-label="Ordenar por"
+                    className="superficie absolute top-full right-0 z-20 mt-1 w-60 rounded-xl py-1 text-sm shadow-lg"
+                >
+                    <p className="px-4 py-1.5 text-xs font-semibold text-(--color-texto-suave) uppercase">Ordenar por</p>
+                    {OPCIONES.map((o) => (
+                        <button
+                            key={o.etiqueta}
+                            type="button"
+                            aria-pressed={o === elegida}
+                            onClick={() => {
+                                filtrarVarios(parametrosDeOrden(o));
+                                setAbierto(false);
+                                boton.current.focus();
+                            }}
+                            className={`flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2 text-left hover:bg-(--color-superficie-2) ${o === elegida ? 'font-semibold text-(--color-acento)' : ''}`}
+                        >
+                            {o.etiqueta}
+                            {o === elegida && <Icono nombre="check" className="h-4 w-4 shrink-0" />}
+                        </button>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }

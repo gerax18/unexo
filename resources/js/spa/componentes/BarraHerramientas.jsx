@@ -16,7 +16,8 @@ export default function BarraHerramientas({
     placeholder = 'Buscar…',
     sugerir = null,
 }) {
-    const hayFiltros = pildoras.length > 0 || grupos.length > 0 || orden;
+    const hayFiltros = pildoras.length > 0 || grupos.length > 0;
+    const selectorOrden = orden && <SelectorOrden {...orden} />;
 
     return (
         <div className="superficie mb-6 flex flex-col gap-4 rounded-2xl p-4 shadow-sm">
@@ -28,7 +29,9 @@ export default function BarraHerramientas({
                     alBuscar={(texto) => alBuscar?.(texto)}
                     alLimpiar={alLimpiarBusqueda}
                     sugerir={sugerir}
-                />
+                >
+                    {selectorOrden}
+                </BuscadorDeLista>
             )}
 
             {hayFiltros && (
@@ -54,11 +57,6 @@ export default function BarraHerramientas({
                             }))}
                         />
                     ))}
-                    {orden && (
-                        <div className="ml-auto">
-                            <SelectorOrden {...orden} />
-                        </div>
-                    )}
                 </div>
             )}
         </div>
