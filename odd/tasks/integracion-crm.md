@@ -10,7 +10,7 @@ Ramas: `feat/019-integracion-crm` (SIS), `integracion-proyecto` (CRM, sin push).
 
 - [x] T0 Spec aprobada, C-01..C-03 resueltas con la propuesta
 - [x] T1 SIS: precio por módulo en la API (RF-01, RF-02) — inline; RED→GREEN, 29 tests CRM verdes. Base: 6 fallas previas (PagosStripeReady 2, PrecioModuloSuelto 1, Transversales 3)
-- [ ] T2 SIS: recibir y mostrar compras pendientes (RF-07..RF-09) — inline
+- [x] T2 SIS: recibir y mostrar compras pendientes (RF-07..RF-09) — inline; RED→GREEN, suite 488 verdes + 6 fallas previas, build ok; pantalla sin revisar en navegador
 - [ ] T3 CRM: catálogo desde el SIS (RF-03..RF-05, RF-11) — inline
 - [ ] T4 CRM: envío al convertir y reintento (RF-06, RF-10, RF-11) — inline
 - [ ] T5 Prueba de punta a punta (CA-01..CA-06)

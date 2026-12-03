@@ -33,6 +33,11 @@ class EstudianteConvertidoController extends Controller
             'telefono' => ['nullable', 'string', 'max:'.config('limites.usuarios.telefono')],
             'cohorte_id' => ['nullable', 'uuid', 'exists:cohortes,id', 'prohibits:grupo_id'],
             'grupo_id' => ['nullable', 'uuid', Rule::exists('grupos', 'id')->whereNull('cohorte_id')],
+            'compras' => ['nullable', 'array', 'max:100'],
+            'compras.*.referencia' => ['required', 'string', 'max:60'],
+            'compras.*.modulo_codigo' => ['required', 'string', 'exists:modulos,codigo'],
+            'compras.*.programa_codigo' => ['nullable', 'string', 'exists:programas,codigo'],
+            'compras.*.precio_acordado' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
         ]);
 
         if ($existente && $existente->id_externo_crm !== null && $existente->id_externo_crm !== $datos['id_externo_crm']) {

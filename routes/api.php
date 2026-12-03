@@ -85,6 +85,7 @@ Route::prefix('panel')->middleware('web')->group(function () {
             Route::post('cohortes/{cohorte}/aperturar-grupos', [PlanificacionApiController::class, 'aperturarGrupos'])->whereUuid('cohorte');
             Route::patch('cohortes/{cohorte}/estado', [PlanificacionApiController::class, 'cambiarEstadoCohorte'])->whereUuid('cohorte');
 
+            Route::get('compras-crm', [MatriculaPanelApiController::class, 'comprasCrm']);
             Route::get('matriculas/opciones', [MatriculaPanelApiController::class, 'opciones']);
             Route::get('matriculas', [MatriculaPanelApiController::class, 'index']);
             Route::post('matriculas', [MatriculaPanelApiController::class, 'store']);

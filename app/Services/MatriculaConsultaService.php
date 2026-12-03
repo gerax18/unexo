@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Support\TamanoPagina;
 use App\Enums\EstadoMatricula;
+use App\Models\CompraCrm;
 use App\Models\Matricula;
 use App\Support\ConsultaTexto;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -32,6 +33,22 @@ class MatriculaConsultaService
                 ConsultaTexto::dondeContiene($u, 'email', $busqueda, true);
             }))
             ->orderByDesc('fecha_matricula')
+            ->paginate(TamanoPagina::elegido());
+    }
+
+    /** Compras del CRM cuyo módulo el estudiante aún no tiene en una matrícula vigente. */
+    public function comprasPendientes(): LengthAwarePaginator
+    {
+        return CompraCrm::with(['estudiante', 'modulo', 'programa'])
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')
+                ->from('matriculas')
+                ->join('inscripciones_grupo', 'inscripciones_grupo.matricula_id', '=', 'matriculas.id')
+                ->join('grupos', 'grupos.id', '=', 'inscripciones_grupo.grupo_id')
+                ->whereColumn('matriculas.estudiante_id', 'compras_crm.estudiante_id')
+                ->whereColumn('grupos.modulo_id', 'compras_crm.modulo_id')
+                ->whereIn('matriculas.estado', array_column(EstadoMatricula::queCuentanComoInscritos(), 'value')))
+            ->orderBy('created_at')
+            ->orderBy('referencia')
             ->paginate(TamanoPagina::elegido());
     }
 }

@@ -11,6 +11,7 @@ import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
 import { formatoFecha } from '../../lib/fechas';
+import ComprasCrmPendientes from './ComprasCrmPendientes';
 
 function iniciales(nombre) {
     if (!nombre) return 'ES';
@@ -56,6 +57,8 @@ export default function MatriculasLista() {
                     </Link>
                 }
             />
+
+            <ComprasCrmPendientes />
 
             <BarraHerramientas
                 pildoras={ESTADOS}
