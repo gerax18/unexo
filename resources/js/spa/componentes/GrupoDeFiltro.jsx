@@ -6,15 +6,19 @@ import { claseControl } from './Campo';
  * cuando las opciones no caben en una línea.
  */
 export default function GrupoDeFiltro({ etiqueta, opciones }) {
-    const hueco = useRef(null);
+    const raiz = useRef(null);
+    const rotulo = useRef(null);
     const segmentos = useRef(null);
     const [angosto, setAngosto] = useState(false);
 
     useLayoutEffect(() => {
-        const medir = () => setAngosto(segmentos.current.offsetWidth > hueco.current.clientWidth);
+        // Se mide contra la fila que lo contiene: el ancho propio cambia con lo que muestra.
+        const fila = raiz.current.parentElement;
+        const medir = () =>
+            setAngosto(rotulo.current.offsetWidth + segmentos.current.offsetWidth + 12 > fila.clientWidth);
         medir();
         const observador = new ResizeObserver(medir);
-        observador.observe(hueco.current);
+        observador.observe(fila);
         observador.observe(segmentos.current);
         return () => observador.disconnect();
     }, []);
@@ -22,15 +26,17 @@ export default function GrupoDeFiltro({ etiqueta, opciones }) {
     const activa = opciones.findIndex((o) => o.activo);
 
     return (
-        <div className="flex items-center gap-3">
-            <span className="w-16 shrink-0 text-sm font-medium text-(--color-texto-suave)">{etiqueta}</span>
-            <div ref={hueco} className="relative min-w-0 flex-1 overflow-hidden">
+        <div ref={raiz} className="relative flex max-w-full items-center gap-3">
+            <span ref={rotulo} className="shrink-0 text-sm font-medium text-(--color-texto-suave)">
+                {etiqueta}
+            </span>
+            <div className="min-w-0 overflow-hidden">
                 {/* Sigue montado aunque no se vea: es lo que se mide. */}
                 <div
                     ref={segmentos}
                     role="group"
                     aria-label={etiqueta}
-                    className={`inline-flex gap-1 rounded-lg bg-(--color-superficie-2) p-1 whitespace-nowrap ${
+                    className={`inline-flex gap-1 rounded-full bg-(--color-superficie-2) p-1 whitespace-nowrap ${
                         angosto ? 'invisible absolute top-0 left-0' : ''
                     }`}
                 >
@@ -40,7 +46,7 @@ export default function GrupoDeFiltro({ etiqueta, opciones }) {
                             type="button"
                             aria-pressed={o.activo}
                             onClick={o.elegir}
-                            className={`cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                            className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
                                 o.activo
                                     ? 'bg-(--color-superficie) text-(--color-acento) shadow-sm'
                                     : 'text-(--color-texto-suave) hover:text-(--color-texto)'
@@ -53,7 +59,7 @@ export default function GrupoDeFiltro({ etiqueta, opciones }) {
                 {angosto && (
                     <select
                         aria-label={etiqueta}
-                        className={`${claseControl} min-h-9! py-1! text-sm`}
+                        className={`${claseControl} min-h-9! rounded-full! py-1! text-sm`}
                         value={activa}
                         onChange={(e) => opciones[Number(e.target.value)].elegir()}
                     >

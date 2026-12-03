@@ -157,11 +157,8 @@ export default function CatalogoPublico() {
                 alSeleccionarPildora={(val) => cambiar('tab', val)}
                 busqueda={textoBusqueda}
                 placeholder="Buscar en catálogo…"
-                mostrarBotonBuscar={false}
-                alCambiarBusqueda={(val) => {
-                    setTextoBusqueda(val);
-                    cambiar('q', val);
-                }}
+                alCambiarBusqueda={setTextoBusqueda}
+                alBuscar={(val) => cambiar('q', val)}
                 alLimpiarBusqueda={() => {
                     setTextoBusqueda('');
                     cambiar('q', '');

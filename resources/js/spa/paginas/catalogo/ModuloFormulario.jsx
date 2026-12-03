@@ -116,7 +116,7 @@ export default function ModuloFormulario() {
             <div className="superficie max-w-3xl overflow-hidden rounded-xl shadow-sm">
                 <form onSubmit={enviar} noValidate className="p-6 sm:p-8">
                     <div className="mb-2 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-                        <Campo id="codigo" etiqueta="Código" error={errores.codigo} icono="hash" requerido>
+                        <Campo id="codigo" etiqueta="Código" error={errores.codigo} requerido>
                             {(p) => (
                                 <input
                                     {...p}

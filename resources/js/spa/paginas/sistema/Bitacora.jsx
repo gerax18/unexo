@@ -24,16 +24,17 @@ export default function Bitacora() {
         aviso,
         valorDe,
         filtrar,
-        filtrarConRetraso,
         limpiarFiltros,
         irAPagina, cambiarTamano,
     } = useListado('/bitacora');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
 
     const hayFiltros = Boolean(valorDe('q') || valorDe('evento') || valorDe('desde') || valorDe('hasta'));
 
@@ -45,21 +46,33 @@ export default function Bitacora() {
             />
 
             <div className="superficie mb-6 flex flex-wrap items-end gap-3 rounded-xl p-4 shadow-sm">
-                <label className="min-w-[220px] flex-1">
-                    <span className="mb-1 block text-xs font-medium text-(--color-texto-suave)">
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        filtrar('q', busqueda);
+                    }}
+                    className="flex min-w-[260px] flex-1 items-end gap-2"
+                >
+                    <label className="flex-1">
+                        <span className="mb-1 block text-xs font-medium text-(--color-texto-suave)">
+                            Buscar
+                        </span>
+                        <input
+                            type="search"
+                            placeholder="Recurso, IP o correo"
+                            className={`${claseControl} rounded-full!`}
+                            value={busqueda}
+                            onChange={(e) => {
+                                setBusqueda(e.target.value);
+                                // Vaciar la caja vuelve a mostrar todo.
+                                if (!e.target.value) filtrar('q', '');
+                            }}
+                        />
+                    </label>
+                    <button type="submit" className="btn btn-primario rounded-full! px-5! text-sm">
                         Buscar
-                    </span>
-                    <input
-                        type="search"
-                        placeholder="Recurso, IP o correo"
-                        className={claseControl}
-                        value={busqueda}
-                        onChange={(e) => {
-                            setBusqueda(e.target.value);
-                            filtrarConRetraso('q', e.target.value);
-                        }}
-                    />
-                </label>
+                    </button>
+                </form>
 
                 <label className="min-w-[180px]">
                     <span className="mb-1 block text-xs font-medium text-(--color-texto-suave)">

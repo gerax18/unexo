@@ -52,19 +52,19 @@ export default function UsuariosLista() {
         setAviso,
         valorDe,
         filtrarVarios,
-        filtrarConRetraso,
         limpiarFiltros,
         irAPagina, cambiarTamano,
         refrescar,
-        hayFiltros,
-    } = useListado('/usuarios');
+        hayFiltros, filtrar } = useListado('/usuarios');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
     const [confirmando, setConfirmando] = useState(null);
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
 
     async function enviarEnlace(objetivo) {
         setAviso(null);
@@ -147,6 +147,7 @@ export default function UsuariosLista() {
             />
 
             <BarraHerramientas
+                sugerir={{ ruta: '/usuarios', de: (u) => ({ titulo: `${u.nombres} ${u.apellidos}`, detalle: u.email, buscar: u.email }) }}
                 orden={{ valorDe, filtrarVarios }}
                 etiquetaPildoras="Mostrar"
                 pildoras={pildoras}
@@ -154,7 +155,6 @@ export default function UsuariosLista() {
                 placeholder="Buscar por nombre o correo…"
                 alCambiarBusqueda={(val) => {
                     setBusqueda(val);
-                    filtrarConRetraso('q', val);
                 }}
                 alBuscar={(val) => filtrar('q', val)}
                 alLimpiarBusqueda={() => {

@@ -135,7 +135,7 @@ export default function ProgramaFormulario() {
                             1. Datos Generales y Académicos
                         </h2>
                         <div className="mb-2 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-                            <Campo id="codigo" etiqueta="Código" error={errores.codigo} icono="hash" requerido>
+                            <Campo id="codigo" etiqueta="Código" error={errores.codigo} requerido>
                                 {(p) => (
                                     <input
                                         {...p}

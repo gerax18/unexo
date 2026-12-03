@@ -33,14 +33,16 @@ function claseEstado(estado) {
 }
 
 export default function EdicionesLista() {
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/cohortes');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
 
     const columnas = [
         { etiqueta: 'Programa' },
@@ -67,6 +69,7 @@ export default function EdicionesLista() {
             />
 
             <BarraHerramientas
+                sugerir={{ ruta: '/cohortes', de: (c) => ({ titulo: c.programa?.nombre, buscar: c.programa?.nombre }) }}
                 orden={{ valorDe, filtrarVarios }}
                 pildoras={ESTADOS}
                 pildoraActiva={valorDe('estado')}
@@ -75,7 +78,6 @@ export default function EdicionesLista() {
                 placeholder="Buscar edición o programa…"
                 alCambiarBusqueda={(val) => {
                     setBusqueda(val);
-                    filtrarConRetraso('q', val);
                 }}
                 alBuscar={(val) => filtrar('q', val)}
                 alLimpiarBusqueda={() => {

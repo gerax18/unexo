@@ -231,7 +231,6 @@ export default function UsuarioFormulario() {
                                 id="documento_identidad"
                                 etiqueta="Documento de identidad"
                                 error={errores.documento_identidad}
-                                icono="hash"
                             >
                                 {(props) => (
                                     <input

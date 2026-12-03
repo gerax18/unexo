@@ -31,14 +31,16 @@ function inicialesDocente(nombre) {
 }
 
 export default function GruposLista() {
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/grupos');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
 
     const tipoActual = valorDe('tipo');
 
@@ -71,6 +73,7 @@ export default function GruposLista() {
             />
 
             <BarraHerramientas
+                sugerir={{ ruta: '/grupos', de: (g) => ({ titulo: g.modulo?.nombre, detalle: g.modulo?.codigo, buscar: g.modulo?.nombre }) }}
                 pildoras={ESTADOS}
                 pildoraActiva={valorDe('estado')}
                 alSeleccionarPildora={(val) => filtrar('estado', val)}
@@ -87,7 +90,6 @@ export default function GruposLista() {
                 placeholder="Buscar grupo, módulo o docente…"
                 alCambiarBusqueda={(val) => {
                     setBusqueda(val);
-                    filtrarConRetraso('q', val);
                 }}
                 alBuscar={(val) => filtrar('q', val)}
                 alLimpiarBusqueda={() => {

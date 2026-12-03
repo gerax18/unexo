@@ -14,14 +14,16 @@ import vacioDeLista from '../../componentes/vacioDeLista';
 export default function ProgramasLista() {
     const { usuario } = useAuth();
     const esAdmin = usuario?.rol === 'administrador';
-    const { filas, meta, cargando, aviso, valorDe, filtrarVarios, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros } =
+    const { filas, meta, cargando, aviso, valorDe, filtrarVarios, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrar } =
         useListado('/catalogo/programas');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
 
     const estadoActual = valorDe('estado');
     const atencionActual = valorDe('atencion');
@@ -82,13 +84,13 @@ export default function ProgramasLista() {
             />
 
             <BarraHerramientas
+                sugerir={{ ruta: '/catalogo/programas', de: (p) => ({ titulo: p.nombre, detalle: p.codigo, buscar: p.codigo }) }}
                 orden={{ valorDe, filtrarVarios }}
                 pildoras={pildoras}
                 busqueda={busqueda}
                 placeholder="Buscar por código o nombre…"
                 alCambiarBusqueda={(val) => {
                     setBusqueda(val);
-                    filtrarConRetraso('q', val);
                 }}
                 alBuscar={(val) => filtrar('q', val)}
                 alLimpiarBusqueda={() => {

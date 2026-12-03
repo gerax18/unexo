@@ -10,14 +10,16 @@ import vacioDeLista from '../../componentes/vacioDeLista';
 import { formatoFecha } from '../../lib/fechas';
 
 export default function ClientesCrm() {
-    const { filas, meta, extras, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
+    const { filas, meta, extras, cargando, aviso, valorDe, filtrar, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/clientes-crm');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
 
     const pildoras = [
         { valor: '', etiqueta: 'Todos' },
@@ -41,6 +43,7 @@ export default function ClientesCrm() {
             </p>
 
             <BarraHerramientas
+                sugerir={{ ruta: '/clientes-crm', de: (c) => ({ titulo: c.nombre, detalle: c.email, buscar: c.email }) }}
                 orden={{ valorDe, filtrarVarios }}
                 pildoras={pildoras}
                 pildoraActiva={valorDe('estado')}
@@ -49,7 +52,6 @@ export default function ClientesCrm() {
                 placeholder="Buscar por nombre, correo o documento…"
                 alCambiarBusqueda={(val) => {
                     setBusqueda(val);
-                    filtrarConRetraso('q', val);
                 }}
                 alBuscar={(val) => filtrar('q', val)}
                 alLimpiarBusqueda={() => {

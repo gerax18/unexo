@@ -13,7 +13,7 @@ export default function SelectorOrden({ valorDe, filtrarVarios }) {
             <label className="flex items-center gap-2 text-sm text-(--color-texto-suave)">
                 <span className="whitespace-nowrap">Ordenar por</span>
                 <select
-                    className={`${claseControl} min-h-9! w-auto! py-1! text-sm`}
+                    className={`${claseControl} min-h-9! w-auto! rounded-full! py-1! text-sm`}
                     value={criterio}
                     onChange={(e) =>
                         filtrarVarios({ orden: e.target.value === 'creacion' ? '' : e.target.value, dir: '' })
@@ -28,7 +28,7 @@ export default function SelectorOrden({ valorDe, filtrarVarios }) {
             </label>
             <button
                 type="button"
-                className="btn btn-secundario min-h-9! px-2.5!"
+                className="btn btn-secundario min-h-9! rounded-full! px-2.5!"
                 aria-label={accion}
                 title={accion}
                 onClick={() => filtrarVarios({ dir: ascendente ? 'desc' : 'asc' })}

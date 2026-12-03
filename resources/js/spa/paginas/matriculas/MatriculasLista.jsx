@@ -27,14 +27,16 @@ const ESTADOS = [
 ];
 
 export default function MatriculasLista() {
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/matriculas');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
 
     const columnas = [
         { etiqueta: 'Estudiante' },
@@ -61,6 +63,7 @@ export default function MatriculasLista() {
             <ComprasCrmPendientes />
 
             <BarraHerramientas
+                sugerir={{ ruta: '/matriculas', de: (m) => ({ titulo: m.estudiante?.nombre, detalle: m.estudiante?.email, buscar: m.estudiante?.email }) }}
                 orden={{ valorDe, filtrarVarios }}
                 pildoras={ESTADOS}
                 pildoraActiva={valorDe('estado')}
@@ -81,7 +84,6 @@ export default function MatriculasLista() {
                 placeholder="Buscar por estudiante o correo…"
                 alCambiarBusqueda={(val) => {
                     setBusqueda(val);
-                    filtrarConRetraso('q', val);
                 }}
                 alBuscar={(val) => filtrar('q', val)}
                 alLimpiarBusqueda={() => {
