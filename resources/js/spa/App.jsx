@@ -27,6 +27,7 @@ import GrupoDetalle from './paginas/planificacion/GrupoDetalle';
 import MatriculasLista from './paginas/matriculas/MatriculasLista';
 import MatriculaNueva from './paginas/matriculas/MatriculaNueva';
 import MatriculaDetalle from './paginas/matriculas/MatriculaDetalle';
+import ClientesCrm from './paginas/matriculas/ClientesCrm';
 import Reportes from './paginas/reportes/Reportes';
 import CatalogoPublico from './paginas/CatalogoPublico';
 import Calendario from './paginas/docencia/Calendario';
@@ -265,6 +266,15 @@ function Rutas() {
                     element={
                         <RutaProtegida roles={ADMIN}>
                             <AulaFormulario />
+                        </RutaProtegida>
+                    }
+                />
+
+                <Route
+                    path="clientes-crm"
+                    element={
+                        <RutaProtegida roles={ADMIN}>
+                            <ClientesCrm />
                         </RutaProtegida>
                     }
                 />

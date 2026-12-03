@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ClienteCrmController;
 use App\Http\Controllers\Api\CrmCatalogoApiController;
 use App\Http\Controllers\Api\EstudianteConvertidoController;
 use App\Http\Controllers\Api\MatriculaApiController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\Api\Panel\AuditoriaApiController;
 use App\Http\Controllers\Api\Panel\AuthController;
 use App\Http\Controllers\Api\Panel\BuscadorApiController;
 use App\Http\Controllers\Api\Panel\CatalogoApiController;
+use App\Http\Controllers\Api\Panel\ClienteCrmPanelApiController;
 use App\Http\Controllers\Api\Panel\ComprobanteApiController;
 use App\Http\Controllers\Api\Panel\ConfiguracionApiController;
 use App\Http\Controllers\Api\Panel\InicioApiController;
@@ -86,6 +88,7 @@ Route::prefix('panel')->middleware('web')->group(function () {
             Route::patch('cohortes/{cohorte}/estado', [PlanificacionApiController::class, 'cambiarEstadoCohorte'])->whereUuid('cohorte');
 
             Route::get('compras-crm', [MatriculaPanelApiController::class, 'comprasCrm']);
+            Route::get('clientes-crm', [ClienteCrmPanelApiController::class, 'index']);
             Route::get('matriculas/opciones', [MatriculaPanelApiController::class, 'opciones']);
             Route::get('matriculas', [MatriculaPanelApiController::class, 'index']);
             Route::post('matriculas', [MatriculaPanelApiController::class, 'store']);
@@ -148,6 +151,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'cliente.api'])->group(function
     Route::get('crm/modulos/{modulo}', [CrmCatalogoApiController::class, 'modulo'])->whereUuid('modulo');
 
     Route::post('estudiantes-convertidos', [EstudianteConvertidoController::class, 'store']);
+    Route::post('clientes-crm', [ClienteCrmController::class, 'store']);
     Route::get('matriculas', [MatriculaApiController::class, 'index']);
     Route::get('matriculas/{matricula}', [MatriculaApiController::class, 'show'])->whereUuid('matricula');
 });
