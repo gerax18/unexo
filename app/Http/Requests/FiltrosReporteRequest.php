@@ -23,6 +23,8 @@ abstract class FiltrosReporteRequest extends FormRequest
 
     public const MENSAJE_INEXISTENTE = 'El programa o la cohorte elegidos no existen.';
 
+    public const MENSAJE_OPCION = 'El filtro elegido no es válido.';
+
     /** Vista de la pantalla del reporte. */
     abstract protected function vistaPantalla(): string;
 
@@ -39,6 +41,12 @@ abstract class FiltrosReporteRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'origen.string' => self::MENSAJE_OPCION,
+            'origen.enum' => self::MENSAJE_OPCION,
+            'tipo.string' => self::MENSAJE_OPCION,
+            'tipo.in' => self::MENSAJE_OPCION,
+            'modalidad.string' => self::MENSAJE_OPCION,
+            'modalidad.enum' => self::MENSAJE_OPCION,
             'desde.string' => self::MENSAJE_FECHA,
             'desde.date_format' => self::MENSAJE_FECHA,
             'hasta.string' => self::MENSAJE_FECHA,

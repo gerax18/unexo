@@ -65,23 +65,6 @@ class ReportesAmpliadosTest extends TestCase
         return $texto;
     }
 
-    // CA-54.1, CA-55.1
-    public function test_usuarios_total_y_desglose_por_rol_y_estado(): void
-    {
-        $admin = $this->admin();
-        User::factory()->count(2)->create(['rol' => Rol::Docente]);
-        User::factory()->count(2)->create(['rol' => Rol::Estudiante]);
-        User::factory()->create(['rol' => Rol::Estudiante, 'estado' => 'inactivo']);
-
-        $respuesta = $this->reporte('usuarios', como: $admin);
-
-        $respuesta->assertJsonPath('totales', [['etiqueta' => 'Total de usuarios', 'valor' => 6]]);
-        $this->assertSame([
-            ['Administrador', '1', '16,7 %'], ['Docente', '2', '33,3 %'], ['Estudiante', '3', '50,0 %'],
-        ], $this->filas($respuesta, 'Usuarios por rol'));
-        $this->assertSame([['Activo', '5', '83,3 %'], ['Inactivo', '1', '16,7 %']], $this->filas($respuesta, 'Usuarios por estado'));
-    }
-
     // CA-57.1, RF-57
     public function test_usuarios_los_filtros_recalculan_y_sin_coincidencias_avisan(): void
     {
@@ -90,7 +73,7 @@ class ReportesAmpliadosTest extends TestCase
 
         $docentes = $this->reporte('usuarios', ['rol' => 'docente']);
         $docentes->assertJsonPath('totales.0.valor', 1);
-        $this->assertSame([['Beto DEMO', 'Docente', 'Activo']], $this->filas($docentes, 'Listado de usuarios'));
+        $this->assertSame([['Beto DEMO', 'Docente', 'Activo']], array_map(fn (array $f) => array_slice($f, 0, 3), $this->filas($docentes, 'Listado de usuarios')));
 
         $this->reporte('usuarios', ['rol' => 'docente', 'estado' => 'inactivo'])
             ->assertJsonPath('sin_datos', true)->assertJsonPath('totales.0.valor', 0)->assertJsonPath('secciones', []);
@@ -119,10 +102,6 @@ class ReportesAmpliadosTest extends TestCase
             ['DEMO Programa X', 'Edición 2', '01/03/2026', '30/08/2026', 'Programado', '3', '10'],
             ['DEMO Programa Z', 'Vacía', '01/03/2026', '30/08/2026', 'Programado', '0', '0'],
         ], $this->filas($respuesta, 'Ediciones'));
-        $this->assertSame(
-            array_map(fn (EstadoPlanificacion $e) => [$e->label(), $e === EstadoPlanificacion::Programado ? '2' : '0'], EstadoPlanificacion::cases()),
-            $this->filas($respuesta, 'Ediciones por estado'),
-        );
     }
 
     // CA-61.1, RF-61
@@ -144,40 +123,40 @@ class ReportesAmpliadosTest extends TestCase
     }
 
     // CA-62.1, CA-64.1, RF-63
-    public function test_nominal_una_fila_por_matricula_y_modulo_suelto_sin_cohorte(): void
+    public function test_matriculas_una_fila_por_matricula_y_modulo_suelto_sin_cohorte(): void
     {
         $ana = User::factory()->create(['nombres' => 'Ana', 'apellidos' => 'DEMO']);
         $cohorte = $this->cohorte($this->programa(nombre: 'DEMO Programa X'), 'Edición 2');
         $this->matricula(['estudiante_id' => $ana->id, 'cohorte' => $cohorte]);
         $this->matricula(['estudiante_id' => $ana->id, 'estado' => EstadoMatricula::Pendiente, 'fecha_matricula' => '2026-03-09']);
 
-        $respuesta = $this->reporte('matriculas-nominal');
+        $respuesta = $this->reporte('matriculas');
 
         $respuesta->assertJsonPath('totales', [['etiqueta' => 'Total de matrículas', 'valor' => 2]]);
         $this->assertSame([
-            ['Ana DEMO', 'DEMO Programa X', 'Edición 2', 'Activo (pagado)', '10/03/2026', '—'],
-            ['Ana DEMO', '—', 'Sin cohorte', 'Pendiente de pago', '09/03/2026', '—'],
+            ['Ana DEMO', 'DEMO Programa X', 'Edición 2', 'Activo (pagado)', 'Carga manual', '10/03/2026', '—'],
+            ['Ana DEMO', '—', 'Sin cohorte', 'Pendiente de pago', 'Carga manual', '09/03/2026', '—'],
         ], $this->filas($respuesta, 'Matrículas'));
     }
 
     // CA-65.1, RF-65
-    public function test_nominal_los_filtros_se_combinan(): void
+    public function test_matriculas_los_filtros_se_combinan(): void
     {
         $cohorte = $this->cohorte();
         $this->matricula(['cohorte' => $cohorte, 'estado' => EstadoMatricula::Retirado, 'fecha_retiro' => '2026-04-02']);
         $this->matricula(['cohorte' => $cohorte]);
         $this->matricula(['estado' => EstadoMatricula::Retirado, 'fecha_matricula' => '2026-05-01']);
 
-        $retiradas = $this->filas($this->reporte('matriculas-nominal', ['estado' => 'retirado']), 'Matrículas');
+        $retiradas = $this->filas($this->reporte('matriculas', ['estado' => 'retirado']), 'Matrículas');
         $this->assertCount(2, $retiradas);
-        $this->assertContains('02/04/2026', array_column($retiradas, 5));
+        $this->assertContains('02/04/2026', array_column($retiradas, 6));
 
-        $this->reporte('matriculas-nominal', [
+        $this->reporte('matriculas', [
             'estado' => 'retirado', 'programa_id' => $cohorte->programa_id, 'cohorte_id' => $cohorte->id,
             'desde' => '2026-03-10', 'hasta' => '2026-03-10',
         ])->assertJsonPath('totales.0.valor', 1);
-        $this->reporte('matriculas-nominal', ['estado' => 'otro'])->assertJsonValidationErrors('estado');
-        $this->reporte('matriculas-nominal', ['cohorte_id' => 'abc'])->assertJsonValidationErrors('cohorte_id');
+        $this->reporte('matriculas', ['estado' => 'otro'])->assertJsonValidationErrors('estado');
+        $this->reporte('matriculas', ['cohorte_id' => 'abc'])->assertJsonValidationErrors('cohorte_id');
     }
 
     // CA-56.1, CA-62.1: ni la consulta ni ninguna salida llevan datos de contacto.
@@ -190,7 +169,7 @@ class ReportesAmpliadosTest extends TestCase
         ]);
         $this->matricula(['estudiante_id' => $estudiante->id]);
 
-        foreach (['usuarios', 'matriculas-nominal'] as $slug) {
+        foreach (['usuarios', 'matriculas'] as $slug) {
             $this->actingAs($admin);
             $consultas = [];
             DB::listen(function ($consulta) use (&$consultas) {
@@ -219,7 +198,7 @@ class ReportesAmpliadosTest extends TestCase
         $this->cohorte();
         $admin = $this->admin();
 
-        foreach (['usuarios' => 'Reporte de usuarios', 'ediciones' => 'Reporte de ediciones', 'matriculas-nominal' => 'Reporte de matrículas nominal'] as $slug => $titulo) {
+        foreach (['usuarios' => 'Reporte de usuarios', 'ediciones' => 'Reporte de ediciones', 'matriculas' => 'Reporte de matrículas'] as $slug => $titulo) {
             $this->actingAs($admin)->get("/api/panel/reportes/{$slug}/pdf")->assertOk()
                 ->assertHeader('Content-Type', 'application/pdf');
             $this->assertStringContainsString($titulo, $this->textoExcel("/api/panel/reportes/{$slug}/excel", $admin));

@@ -2,15 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Enums\EstadoComercial;
 use App\Enums\EstadoMatricula;
 use App\Enums\EstadoPlanificacion;
 use App\Enums\OrigenMatricula;
-use App\Services\ReporteCatalogoService;
 use App\Services\ReporteExcelService;
 use App\Services\ReporteMatriculasService;
 use App\Services\ReporteOcupacionService;
 use App\Services\ReportePdfService;
+use App\Services\ReporteUsuariosService;
 use App\Support\Reporte;
 use DateTimeInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -44,10 +43,6 @@ class ReportesDescargaTest extends TestCase
         $grupo = $this->grupo(['nombre' => 'DEMO Grupo 1', 'cohorte' => $cohorte, 'cupo_minimo' => 5]);
         $this->inscribir($this->matricula(['cohorte' => $cohorte]), $grupo);
         $this->grupo(['nombre' => 'DEMO Cancelado', 'cupo_minimo' => 3, 'estado' => EstadoPlanificacion::Cancelado]);
-
-        $programa = $this->programa(EstadoComercial::Abierto, 'DEMO Vacío');
-        $conContenido = $this->programa(EstadoComercial::Abierto);
-        $conContenido->modulos()->attach($this->modulo(EstadoComercial::Abierto)->id, ['orden' => 1]);
     }
 
     /** @return array<int, array<int, mixed>> filas del primer libro, sin las filas en blanco */
@@ -90,7 +85,7 @@ class ReportesDescargaTest extends TestCase
     {
         $this->datosDeEjemplo();
 
-        foreach (['matriculas' => 'matriculas', 'ocupacion' => 'ocupacion-grupos', 'catalogo' => 'catalogo-oferta'] as $reporte => $archivo) {
+        foreach (['matriculas' => 'matriculas', 'ocupacion' => 'ocupacion-grupos', 'usuarios' => 'usuarios'] as $reporte => $archivo) {
             $respuesta = $this->desde("/api/panel/reportes/{$reporte}/pdf")->assertOk();
 
             $this->assertSame('application/pdf', $respuesta->headers->get('Content-Type'));
@@ -107,7 +102,7 @@ class ReportesDescargaTest extends TestCase
         $servicios = [
             'matriculas' => fn () => app(ReporteMatriculasService::class)->generar([]),
             'ocupacion' => fn () => app(ReporteOcupacionService::class)->generar([]),
-            'catalogo' => fn () => app(ReporteCatalogoService::class)->generar(),
+            'usuarios' => fn () => app(ReporteUsuariosService::class)->generar([]),
         ];
 
         foreach ($servicios as $nombre => $resolver) {
@@ -146,11 +141,11 @@ class ReportesDescargaTest extends TestCase
         $reporte = app(ReporteMatriculasService::class)->generar([]);
         $html = view('reportes.pdf', ['reporte' => $reporte])->render();
         $filas = $this->leerExcel($this->desde('/api/panel/reportes/matriculas/excel')->assertOk());
-        $primeraColumna = array_column($filas, 0);
+        $celdas = array_merge(...$filas);
 
         foreach ([...EstadoMatricula::cases(), ...OrigenMatricula::cases()] as $caso) {
             $this->assertStringContainsString(e($caso->label()), $html);
-            $this->assertContains($caso->label(), $primeraColumna);
+            $this->assertContains($caso->label(), $celdas);
         }
     }
 
@@ -187,57 +182,24 @@ class ReportesDescargaTest extends TestCase
         $this->assertSame('Todos', $this->filaQueEmpiezaCon($filas, 'Fecha de matrícula hasta')[1]);
         $this->assertSame(4, $this->filaQueEmpiezaCon($filas, 'Total de matrículas')[1]);
 
-        $etiquetas = array_column($filas, 0);
         $this->assertSame(
-            ['Matrículas por estado', 'Matrículas por origen', 'Matrículas por cohorte'],
-            array_values(array_intersect($etiquetas, ['Matrículas por estado', 'Matrículas por origen', 'Matrículas por cohorte'])),
+            ['Estudiante', 'Programa', 'Edición', 'Estado', 'Origen', 'Fecha de matrícula', 'Fecha de retiro'],
+            array_slice($this->filaQueEmpiezaCon($filas, 'Estudiante'), 0, 7),
         );
-        $this->assertSame(['Estado', 'Cantidad', 'Porcentaje (%)'], $this->filaQueEmpiezaCon($filas, 'Estado'));
-        $this->assertSame(['Pendiente de pago', 1, 25], array_slice($this->filaQueEmpiezaCon($filas, 'Pendiente de pago'), 0, 3));
     }
 
-    public function test_el_excel_guarda_cantidades_y_porcentajes_como_numeros_y_fechas_como_fechas(): void
+    public function test_el_excel_guarda_cantidades_como_numeros_y_fechas_como_fechas(): void
     {
         $this->datosDeEjemplo();
-
-        $porcentajes = $this->leerExcel($this->desde('/api/panel/reportes/matriculas/excel')->assertOk());
-        $fila = $this->filaQueEmpiezaCon($porcentajes, 'Activo (pagado)');
-        $this->assertIsNumeric($fila[1]);
-        $this->assertIsNumeric($fila[2]);
-        $this->assertEquals(50, $fila[2]);
 
         $ocupacion = $this->leerExcel($this->desde('/api/panel/reportes/ocupacion/excel')->assertOk());
         $grupo = $this->filaQueEmpiezaCon($ocupacion, 'DEMO Grupo 1');
-        $this->assertInstanceOf(DateTimeInterface::class, $grupo[4]);
         $this->assertInstanceOf(DateTimeInterface::class, $grupo[5]);
-        $this->assertEquals(1, $grupo[7]);
-        $this->assertEquals(5, $grupo[8]);
-        $this->assertSame('No alcanza el mínimo', $grupo[9]);
-        $this->assertContains($this->filaQueEmpiezaCon($ocupacion, 'DEMO Cancelado')[9] ?? null, [null, ''], 'El cancelado debe quedar sin indicador.');
-    }
-
-    public function test_el_excel_de_catalogo_trae_los_totales_y_las_dos_tablas(): void
-    {
-        $this->datosDeEjemplo();
-
-        $filas = $this->leerExcel($this->desde('/api/panel/reportes/catalogo/excel')->assertOk());
-
-        $this->assertSame('Reporte de catálogo y oferta', $filas[0][0]);
-        $this->assertSame('Sin filtros', $this->filaQueEmpiezaCon($filas, 'Filtros')[1]);
-        $this->assertSame(1, $this->filaQueEmpiezaCon($filas, 'Programas en la oferta visible')[1]);
-        $this->assertSame(['Borrador', 0, 0], array_slice($this->filaQueEmpiezaCon($filas, 'Borrador'), 0, 3));
-        $codigoVacio = $this->primerCodigoVacio($filas);
-        $this->assertSame('El CRM lo ve vacío', $this->filaQueEmpiezaCon($filas, $codigoVacio)[2]);
-    }
-
-    private function primerCodigoVacio(array $filas): string
-    {
-        foreach ($filas as $i => $fila) {
-            if (($fila[0] ?? null) === 'Código') {
-                return $filas[$i + 1][0];
-            }
-        }
-        $this->fail('No hay tabla de programas vacíos.');
+        $this->assertInstanceOf(DateTimeInterface::class, $grupo[6]);
+        $this->assertEquals(1, $grupo[8]);
+        $this->assertEquals(5, $grupo[9]);
+        $this->assertSame('No alcanza el mínimo', $grupo[10]);
+        $this->assertContains($this->filaQueEmpiezaCon($ocupacion, 'DEMO Cancelado')[10] ?? null, [null, ''], 'El cancelado debe quedar sin indicador.');
     }
 
     public function test_si_falla_el_pdf_devuelve_error_en_json(): void
@@ -282,7 +244,7 @@ class ReportesDescargaTest extends TestCase
         });
 
         $this->actingAs($admin);
-        foreach (['matriculas', 'ocupacion', 'catalogo'] as $reporte) {
+        foreach (['matriculas', 'ocupacion', 'usuarios'] as $reporte) {
             foreach (['', '/pdf', '/excel'] as $sufijo) {
                 $this->get("/api/panel/reportes/{$reporte}{$sufijo}")->assertOk();
             }

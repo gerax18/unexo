@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\EstadoMatricula;
 use App\Enums\EstadoPlanificacion;
+use App\Enums\Modalidad;
 use App\Models\Cohorte;
 use App\Models\Grupo;
 use App\Support\Reporte;
@@ -19,7 +20,9 @@ class ReporteOcupacionService
 
     public const NO_ALCANZA = 'No alcanza el mínimo';
 
-    /** @param array{estado?: string, cohorte_id?: string, desde?: string, hasta?: string} $filtros ya validados */
+    public const TIPOS = ['cohorte' => 'De Edición', 'suelto' => 'Módulos Sueltos'];
+
+    /** @param array{estado?: string, tipo?: string, modalidad?: string, cohorte_id?: string, desde?: string, hasta?: string} $filtros ya validados */
     public function generar(array $filtros = []): Reporte
     {
         $generadoEn = Reporte::ahora();
@@ -36,6 +39,7 @@ class ReporteOcupacionService
                 $grupo->modulo->nombre,
                 $grupo->cohorte?->nombre ?? 'Sin cohorte',
                 trim("{$grupo->docente->nombres} {$grupo->docente->apellidos}"),
+                $grupo->modalidad?->label(),
                 $grupo->periodo_inicio,
                 $grupo->periodo_fin,
                 $grupo->estado->label(),
@@ -61,8 +65,9 @@ class ReporteOcupacionService
                 'columnas' => [
                     ['titulo' => 'Grupo', 'tipo' => 'texto'],
                     ['titulo' => 'Módulo', 'tipo' => 'texto'],
-                    ['titulo' => 'Cohorte', 'tipo' => 'texto'],
+                    ['titulo' => 'Edición', 'tipo' => 'texto'],
                     ['titulo' => 'Docente', 'tipo' => 'texto'],
+                    ['titulo' => 'Modalidad', 'tipo' => 'texto'],
                     ['titulo' => 'Inicio', 'tipo' => 'fecha'],
                     ['titulo' => 'Fin', 'tipo' => 'fecha'],
                     ['titulo' => 'Estado', 'tipo' => 'texto'],
@@ -87,6 +92,8 @@ class ReporteOcupacionService
             ->withCount(['inscripciones as inscritos' => fn (Builder $inscripciones) => $inscripciones
                 ->whereHas('matricula', fn (Builder $matricula) => $matricula->whereIn('estado', $estadosInscritos))])
             ->when($filtros['estado'] ?? null, fn (Builder $q, string $estado) => $q->where('estado', $estado))
+            ->when($filtros['tipo'] ?? null, fn (Builder $q, string $tipo) => $tipo === 'suelto' ? $q->whereNull('cohorte_id') : $q->whereNotNull('cohorte_id'))
+            ->when($filtros['modalidad'] ?? null, fn (Builder $q, string $modalidad) => $q->where('modalidad', $modalidad))
             ->when($filtros['cohorte_id'] ?? null, fn (Builder $q, string $cohorte) => $q->where('cohorte_id', $cohorte))
             // El período efectivo del grupo se solapa con el rango; ambos extremos incluidos.
             ->queSolapaCon($filtros['desde'] ?? null, $filtros['hasta'] ?? null)
@@ -115,7 +122,9 @@ class ReporteOcupacionService
 
         return [
             ['etiqueta' => 'Estado del grupo', 'valor' => isset($filtros['estado']) ? EstadoPlanificacion::from($filtros['estado'])->label() : 'Todos'],
-            ['etiqueta' => 'Cohorte', 'valor' => isset($filtros['cohorte_id']) ? Cohorte::find($filtros['cohorte_id'])?->nombre ?? 'Todos' : 'Todos'],
+            ['etiqueta' => 'Tipo', 'valor' => self::TIPOS[$filtros['tipo'] ?? ''] ?? 'Todos'],
+            ['etiqueta' => 'Modalidad', 'valor' => Modalidad::tryFrom($filtros['modalidad'] ?? '')?->label() ?? 'Todas'],
+            ['etiqueta' => 'Edición', 'valor' => isset($filtros['cohorte_id']) ? Cohorte::find($filtros['cohorte_id'])?->nombre ?? 'Todos' : 'Todos'],
             ['etiqueta' => 'Período desde', 'valor' => $fecha($filtros['desde'] ?? null)],
             ['etiqueta' => 'Período hasta', 'valor' => $fecha($filtros['hasta'] ?? null)],
         ];

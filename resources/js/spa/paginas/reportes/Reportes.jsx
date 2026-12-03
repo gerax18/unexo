@@ -8,7 +8,6 @@ import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
-import Tarjeta from '../../componentes/graficos/Tarjeta';
 import { useToast } from '../../componentes/ToastContext';
 import usePaginaLocal from '../../hooks/usePaginaLocal';
 
@@ -16,43 +15,28 @@ const REPORTES = [
     {
         clave: 'matriculas',
         etiqueta: 'Matrículas',
-        subtitulo: 'Distribución por estado, origen y cohorte según el período elegido.',
+        subtitulo: 'Estudiantes matriculados según fecha, programa, edición, estado y origen.',
         fechas: true,
         labelDesde: 'Fecha de matrícula desde',
         programa: true,
-        estado: false,
+        estado: true,
+        labelEstado: 'Estado de la matrícula',
         cohorte: true,
+        extras: [{ campo: 'origen', etiqueta: 'Origen', opciones: 'origenes' }],
     },
     {
         clave: 'ocupacion',
-        etiqueta: 'Ocupación de grupos',
-        subtitulo: 'Inscritos activos frente al cupo mínimo definido por grupo.',
+        etiqueta: 'Grupos',
+        subtitulo: 'Grupos según período, edición, estado, tipo y modalidad.',
         fechas: true,
         labelDesde: 'Período desde',
-        programa: false,
         estado: true,
         labelEstado: 'Estado del grupo',
         cohorte: true,
-    },
-    {
-        clave: 'catalogo',
-        etiqueta: 'Catálogo y oferta',
-        subtitulo: 'Estado comercial de programas, módulos libres y oferta visible para el CRM.',
-        fechas: false,
-        programa: false,
-        estado: false,
-        cohorte: false,
-    },
-    {
-        clave: 'usuarios',
-        etiqueta: 'Usuarios',
-        subtitulo: 'Padrón de usuarios por rol y estado.',
-        fechas: false,
-        programa: false,
-        rol: true,
-        estado: true,
-        labelEstado: 'Estado del usuario',
-        cohorte: false,
+        extras: [
+            { campo: 'tipo', etiqueta: 'Tipo', opciones: 'tipos' },
+            { campo: 'modalidad', etiqueta: 'Modalidad', opciones: 'modalidades' },
+        ],
     },
     {
         clave: 'ediciones',
@@ -63,22 +47,23 @@ const REPORTES = [
         programa: true,
         estado: true,
         labelEstado: 'Estado de la edición',
-        cohorte: false,
     },
     {
-        clave: 'matriculas-nominal',
-        etiqueta: 'Matrículas nominal',
-        subtitulo: 'Estudiantes matriculados con su programa, edición, estado y fechas.',
+        clave: 'usuarios',
+        etiqueta: 'Usuarios',
+        subtitulo: 'Usuarios según rol, estado y fecha de registro.',
         fechas: true,
-        labelDesde: 'Fecha de matrícula desde',
-        programa: true,
+        labelDesde: 'Registrado desde',
+        rol: true,
         estado: true,
-        labelEstado: 'Estado de la matrícula',
-        cohorte: true,
+        labelEstado: 'Estado del usuario',
     },
 ];
 
-const CAMPOS_FILTRO = ['desde', 'hasta', 'programa_id', 'rol', 'estado', 'cohorte_id'];
+// Enlaces guardados de reportes que ahora son parte de "Matrículas".
+const CLAVES_ANTERIORES = { 'matriculas-nominal': 'matriculas', catalogo: 'matriculas' };
+
+const CAMPOS_FILTRO = ['desde', 'hasta', 'programa_id', 'rol', 'estado', 'cohorte_id', 'origen', 'tipo', 'modalidad'];
 
 const leerFiltros = (parametros) => Object.fromEntries(CAMPOS_FILTRO.map((c) => [c, parametros.get(c) ?? '']));
 
@@ -89,42 +74,17 @@ const ETIQUETA_ESTADO = {
     cancelado: 'Cancelado',
 };
 
-/** Ícono de la tarjeta de total según lo que mide, para que cada cifra se reconozca de un vistazo. */
-const ICONOS_TOTAL = [
-    [/matr[ií]cul/i, 'matricula'],
-    [/cupo|alcanz|m[ií]nimo/i, 'alerta'],
-    [/grupo/i, 'modulos'],
-    [/programa/i, 'programa'],
-    [/m[óo]dulo/i, 'modulos'],
-    [/oferta|visible|cat[áa]logo/i, 'catalogo'],
-    [/estudiante|usuario|inscrit/i, 'usuarios'],
-];
-
-function iconoTotal(etiqueta) {
-    for (const [patron, icono] of ICONOS_TOTAL) {
-        if (patron.test(etiqueta)) return icono;
-    }
-    return 'reportes';
-}
-
-/** Lee el número de una celda de porcentaje ya formateada ("85,7 %") para dibujar su barra. */
-function porcentajeNumero(texto) {
-    const n = parseFloat(String(texto).replace('%', '').replace(',', '.').trim());
-    return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null;
-}
-
-/** Los totales y las descargas usan todas las filas: solo se pagina lo que se ve. */
+/** El total y las descargas usan todas las filas: solo se pagina lo que se ve. */
 function SeccionReporte({ seccion, avisoSinDatos }) {
     const pagina = usePaginaLocal(seccion.filas);
 
     return (
         <section aria-label={seccion.titulo}>
-            <h2 className="mb-3 text-lg font-semibold">{seccion.titulo}</h2>
             <TablaDatos
                 caption={seccion.titulo}
                 columnas={seccion.columnas.map((c) => ({
                     etiqueta: c.titulo,
-                    alinear: c.tipo === 'entero' || c.tipo === 'porcentaje' ? 'derecha' : 'izquierda',
+                    alinear: c.tipo === 'entero' ? 'derecha' : 'izquierda',
                 }))}
                 vacio={seccion.filas.length === 0}
                 vacioIcono="reportes"
@@ -133,53 +93,18 @@ function SeccionReporte({ seccion, avisoSinDatos }) {
             >
                 {pagina.visibles.map((fila, i) => (
                     <tr key={i} className="transition-colors hover:bg-(--color-superficie-2)/60">
-                        {fila.map((celda, j) => {
-                            const tipo = seccion.columnas[j]?.tipo;
-                            const esNum = tipo === 'entero' || tipo === 'porcentaje';
-
-                            if (tipo === 'porcentaje') {
-                                const pct = porcentajeNumero(celda);
-                                return (
-                                    <td key={j} className="px-6 py-4 text-sm">
-                                        <div className="flex flex-col items-end gap-1.5">
-                                            <span className="tabular-nums">{celda}</span>
-                                            {pct !== null && (
-                                                <span
-                                                    className="h-1.5 w-24 overflow-hidden rounded-full"
-                                                    style={{
-                                                        background:
-                                                            'color-mix(in oklab, var(--color-acento) 14%, transparent)',
-                                                    }}
-                                                    role="img"
-                                                    aria-label={`${pct} por ciento`}
-                                                >
-                                                    <span
-                                                        className="block h-full rounded-full transition-[width] duration-300"
-                                                        style={{
-                                                            width: `${Math.max(pct > 0 ? 3 : 0, pct)}%`,
-                                                            background: 'var(--color-acento)',
-                                                        }}
-                                                    />
-                                                </span>
-                                            )}
-                                        </div>
-                                    </td>
-                                );
-                            }
-
-                            return (
-                                <td
-                                    key={j}
-                                    className={`px-6 py-4 text-sm ${esNum ? 'text-right tabular-nums' : ''}`}
-                                >
-                                    {celda}
-                                </td>
-                            );
-                        })}
+                        {fila.map((celda, j) => (
+                            <td
+                                key={j}
+                                className={`px-6 py-4 text-sm ${seccion.columnas[j]?.tipo === 'entero' ? 'text-right tabular-nums' : ''}`}
+                            >
+                                {celda}
+                            </td>
+                        ))}
                     </tr>
                 ))}
             </TablaDatos>
-            <Paginacion meta={pagina.meta} irAPagina={pagina.irAPagina} cambiarTamano={pagina.cambiarTamano} sustantivo="filas" />
+            <Paginacion meta={pagina.meta} irAPagina={pagina.irAPagina} cambiarTamano={pagina.cambiarTamano} sustantivo="registros" />
         </section>
     );
 }
@@ -187,8 +112,9 @@ function SeccionReporte({ seccion, avisoSinDatos }) {
 export default function Reportes() {
     const { mostrar } = useToast();
     const [parametros, setParametros] = useSearchParams();
-    const activo = parametros.get('r') ?? 'matriculas';
-    const definicion = REPORTES.find((r) => r.clave === activo) ?? REPORTES[0];
+    const pedido = parametros.get('r') ?? 'matriculas';
+    const definicion = REPORTES.find((r) => r.clave === (CLAVES_ANTERIORES[pedido] ?? pedido)) ?? REPORTES[0];
+    const activo = definicion.clave;
 
     const [borrador, setBorrador] = useState(() => leerFiltros(parametros));
 
@@ -324,7 +250,6 @@ export default function Reportes() {
                 })}
             </nav>
 
-            {(definicion.fechas || definicion.programa || definicion.rol || definicion.estado || definicion.cohorte) && (
                 <form onSubmit={aplicarFiltros} noValidate className="superficie mb-6 rounded-xl p-6 shadow-sm">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {definicion.fechas && (
@@ -434,10 +359,33 @@ export default function Reportes() {
                             </label>
                         )}
 
+                        {(definicion.extras ?? []).map((extra) => (
+                            <label key={extra.campo}>
+                                <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
+                                    {extra.etiqueta}
+                                </span>
+                                <select
+                                    className={claseControl}
+                                    value={borrador[extra.campo]}
+                                    onChange={(e) => setBorrador((b) => ({ ...b, [extra.campo]: e.target.value }))}
+                                >
+                                    <option value="">{extra.campo === 'modalidad' ? 'Todas' : 'Todos'}</option>
+                                    {(opciones[extra.opciones] ?? []).map((o) => (
+                                        <option key={o.value} value={o.value}>
+                                            {o.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                {errores[extra.campo] && (
+                                    <span className="mt-1 block text-xs text-(--color-error)">{errores[extra.campo]}</span>
+                                )}
+                            </label>
+                        ))}
+
                         {definicion.cohorte && (
                             <label>
                                 <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                    Cohorte
+                                    Edición
                                 </span>
                                 <select
                                     className={claseControl}
@@ -467,7 +415,6 @@ export default function Reportes() {
                         </button>
                     </div>
                 </form>
-            )}
 
             {aviso && (
                 <p role="alert" className="superficie mb-6 border-(--color-error) p-4 text-sm text-(--color-error)">
@@ -478,63 +425,15 @@ export default function Reportes() {
             {cargando && <Cargador texto="Cargando" />}
 
             {!cargando && reporte && (
-                <div aria-live="polite" className="space-y-8">
-                    {/* Cabecera del reporte: título, generación, filtros aplicados y descargas en un solo bloque. */}
-                    <div className="superficie rounded-xl p-6 shadow-sm">
-                        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                            <div className="min-w-0">
-                                <h2 className="text-xl font-semibold tracking-tight">{reporte.titulo}</h2>
-                                <p className="mt-1 text-sm text-(--color-texto-suave)">
-                                    Generado el {reporte.generado_en}
-                                </p>
-                            </div>
-
-                            {puedeDescargar && (
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <button
-                                        type="button"
-                                        disabled={descargando !== null}
-                                        onClick={() => descargar('pdf')}
-                                        className="btn btn-secundario"
-                                    >
-                                        <Icono nombre="documento" className="h-4 w-4 opacity-70" />
-                                        {descargando === 'pdf' ? 'Generando PDF…' : 'Descargar PDF'}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={descargando !== null}
-                                        onClick={() => descargar('excel')}
-                                        className="btn btn-secundario"
-                                    >
-                                        <Icono nombre="guardar" className="h-4 w-4 opacity-70" />
-                                        {descargando === 'excel' ? 'Generando Excel…' : 'Descargar Excel'}
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-
-                        {reporte.filtros_aplicados?.length > 0 && (
-                            <div className="mt-5 flex flex-wrap gap-2 border-t border-(--color-borde) pt-4">
-                                {reporte.filtros_aplicados.map((f) => {
-                                    const sinAplicar = f.valor === 'Todos' || f.valor === 'Todas' || f.valor === 'Sin filtros';
-                                    return (
-                                        <span
-                                            key={f.etiqueta}
-                                            className={
-                                                'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ' +
-                                                (sinAplicar
-                                                    ? 'bg-(--color-superficie-2) text-(--color-texto-suave)'
-                                                    : 'bg-(--color-acento-suave) text-(--color-acento)')
-                                            }
-                                        >
-                                            <span className="opacity-70">{f.etiqueta}:</span>
-                                            {f.valor}
-                                        </span>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
+                <div aria-live="polite" className="space-y-4">
+                    <p className="text-sm text-(--color-texto-suave)">
+                        {reporte.totales.map((t, i) => (
+                            <span key={t.etiqueta}>
+                                {i > 0 && ' · '}
+                                {t.etiqueta}: <strong className="text-(--color-texto) tabular-nums">{t.valor}</strong>
+                            </span>
+                        ))}
+                    </p>
 
                     {reporte.sin_datos && (
                         <div
@@ -545,20 +444,6 @@ export default function Reportes() {
                         </div>
                     )}
 
-                    {reporte.totales?.length > 0 && (
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            {reporte.totales.map((t, i) => (
-                                <Tarjeta
-                                    key={t.etiqueta}
-                                    etiqueta={t.etiqueta}
-                                    valor={t.valor}
-                                    icono={iconoTotal(t.etiqueta)}
-                                    destacado={i === 0}
-                                />
-                            ))}
-                        </div>
-                    )}
-
                     {reporte.secciones.map((seccion) => (
                         <SeccionReporte
                             key={`${activo}|${query}|${seccion.titulo}`}
@@ -566,6 +451,29 @@ export default function Reportes() {
                             avisoSinDatos={reporte.aviso_sin_datos}
                         />
                     ))}
+
+                    {puedeDescargar && (
+                        <div className="flex flex-wrap items-center justify-end gap-3">
+                            <button
+                                type="button"
+                                disabled={descargando !== null}
+                                onClick={() => descargar('pdf')}
+                                className="btn btn-secundario"
+                            >
+                                <Icono nombre="documento" className="h-4 w-4 opacity-70" />
+                                {descargando === 'pdf' ? 'Generando PDF…' : 'Descargar PDF'}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={descargando !== null}
+                                onClick={() => descargar('excel')}
+                                className="btn btn-secundario"
+                            >
+                                <Icono nombre="guardar" className="h-4 w-4 opacity-70" />
+                                {descargando === 'excel' ? 'Generando Excel…' : 'Descargar Excel'}
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
         </section>

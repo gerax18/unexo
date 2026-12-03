@@ -4,15 +4,11 @@ namespace App\Http\Controllers\Api\Panel;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FiltrosReporteEdicionesRequest;
-use App\Http\Requests\FiltrosReporteMatriculasNominalRequest;
 use App\Http\Requests\FiltrosReporteMatriculasRequest;
 use App\Http\Requests\FiltrosReporteOcupacionRequest;
 use App\Http\Requests\FiltrosReporteUsuariosRequest;
-use App\Http\Requests\ReporteCatalogoRequest;
-use App\Services\ReporteCatalogoService;
 use App\Services\ReporteEdicionesService;
 use App\Services\ReporteExcelService;
-use App\Services\ReporteMatriculasNominalService;
 use App\Services\ReporteMatriculasService;
 use App\Services\ReporteOcupacionService;
 use App\Services\ReportePdfService;
@@ -78,29 +74,6 @@ class ReporteApiController extends Controller
         return $this->descargarExcel($servicio->generar($request->filtros()), $excel);
     }
 
-    public function catalogo(
-        ReporteCatalogoRequest $request,
-        ReporteCatalogoService $servicio,
-    ): JsonResponse {
-        return $this->responder($servicio->generar(), $request->datosFormulario());
-    }
-
-    public function catalogoPdf(
-        ReporteCatalogoRequest $request,
-        ReporteCatalogoService $servicio,
-        ReportePdfService $pdf,
-    ): Response|JsonResponse {
-        return $this->descargarPdf($servicio->generar(), $pdf);
-    }
-
-    public function catalogoExcel(
-        ReporteCatalogoRequest $request,
-        ReporteCatalogoService $servicio,
-        ReporteExcelService $excel,
-    ): BinaryFileResponse|JsonResponse {
-        return $this->descargarExcel($servicio->generar(), $excel);
-    }
-
     public function usuarios(
         FiltrosReporteUsuariosRequest $request,
         ReporteUsuariosService $servicio,
@@ -142,29 +115,6 @@ class ReporteApiController extends Controller
     public function edicionesExcel(
         FiltrosReporteEdicionesRequest $request,
         ReporteEdicionesService $servicio,
-        ReporteExcelService $excel,
-    ): BinaryFileResponse|JsonResponse {
-        return $this->descargarExcel($servicio->generar($request->filtros()), $excel);
-    }
-
-    public function matriculasNominal(
-        FiltrosReporteMatriculasNominalRequest $request,
-        ReporteMatriculasNominalService $servicio,
-    ): JsonResponse {
-        return $this->responder($servicio->generar($request->filtros()), $request->datosFormulario());
-    }
-
-    public function matriculasNominalPdf(
-        FiltrosReporteMatriculasNominalRequest $request,
-        ReporteMatriculasNominalService $servicio,
-        ReportePdfService $pdf,
-    ): Response|JsonResponse {
-        return $this->descargarPdf($servicio->generar($request->filtros()), $pdf);
-    }
-
-    public function matriculasNominalExcel(
-        FiltrosReporteMatriculasNominalRequest $request,
-        ReporteMatriculasNominalService $servicio,
         ReporteExcelService $excel,
     ): BinaryFileResponse|JsonResponse {
         return $this->descargarExcel($servicio->generar($request->filtros()), $excel);

@@ -329,7 +329,7 @@ export default function EdicionDetalle() {
                         Ver programa
                     </BotonAccion>
                     <BotonAccion
-                        to={`/reportes?r=matriculas-nominal&cohorte_id=${id}`}
+                        to={`/reportes?r=matriculas&cohorte_id=${id}`}
                         icono="matricula"
                         className="rounded-lg! px-3.5! py-2!"
                     >

@@ -25,7 +25,7 @@ class ReporteEdicionesService
             generadoEn: $generadoEn,
             filtros: $this->describirFiltros($filtros),
             totales: [['etiqueta' => 'Total de ediciones', 'valor' => $total]],
-            secciones: $total === 0 ? [] : [$this->porEstado($ediciones), $this->detalle($ediciones)],
+            secciones: $total === 0 ? [] : [$this->detalle($ediciones)],
             sinDatos: $total === 0,
             horizontal: true,
         );
@@ -47,18 +47,6 @@ class ReporteEdicionesService
             ->orderBy('nombre')
             ->orderBy('id')
             ->get();
-    }
-
-    private function porEstado(Collection $ediciones): array
-    {
-        return [
-            'titulo' => 'Ediciones por estado',
-            'columnas' => [['titulo' => 'Estado', 'tipo' => 'texto'], ['titulo' => 'Cantidad', 'tipo' => 'entero']],
-            'filas' => array_map(
-                fn (EstadoPlanificacion $estado) => [$estado->label(), $ediciones->where('estado', $estado)->count()],
-                EstadoPlanificacion::cases(),
-            ),
-        ];
     }
 
     private function detalle(Collection $ediciones): array

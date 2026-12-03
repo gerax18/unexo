@@ -4,10 +4,13 @@ namespace App\Http\Requests;
 
 use App\Enums\EstadoUsuario;
 use App\Enums\Rol;
+use App\Http\Requests\Concerns\ValidaRangoDeFechas;
 use Illuminate\Validation\Rule;
 
 class FiltrosReporteUsuariosRequest extends FiltrosReporteRequest
 {
+    use ValidaRangoDeFechas;
+
     protected function vistaPantalla(): string
     {
         return 'reportes.usuarios';
@@ -18,6 +21,8 @@ class FiltrosReporteUsuariosRequest extends FiltrosReporteRequest
         return [
             'rol' => ['bail', 'nullable', 'string', Rule::enum(Rol::class)],
             'estado' => ['bail', 'nullable', 'string', Rule::enum(EstadoUsuario::class)],
+            'desde' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
+            'hasta' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
         ];
     }
 
