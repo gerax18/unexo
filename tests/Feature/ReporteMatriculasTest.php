@@ -157,11 +157,11 @@ class ReporteMatriculasTest extends TestCase
 
         $this->assertSame([
             ['etiqueta' => 'Programa', 'valor' => 'DEMO Diplomado'],
-            ['etiqueta' => 'Edición', 'valor' => 'Todos'],
+            ['etiqueta' => 'Edición', 'valor' => 'Todas'],
             ['etiqueta' => 'Estado', 'valor' => 'Todos'],
             ['etiqueta' => 'Origen', 'valor' => 'Todos'],
             ['etiqueta' => 'Fecha de matrícula desde', 'valor' => '01/03/2026'],
-            ['etiqueta' => 'Fecha de matrícula hasta', 'valor' => 'Todos'],
+            ['etiqueta' => 'Fecha de matrícula hasta', 'valor' => 'Todas'],
         ], $filtros);
     }
 }

@@ -47,6 +47,8 @@ abstract class FiltrosReporteRequest extends FormRequest
             'tipo.in' => self::MENSAJE_OPCION,
             'modalidad.string' => self::MENSAJE_OPCION,
             'modalidad.enum' => self::MENSAJE_OPCION,
+            'orden.string' => self::MENSAJE_OPCION,
+            'orden.in' => self::MENSAJE_OPCION,
             'desde.string' => self::MENSAJE_FECHA,
             'desde.date_format' => self::MENSAJE_FECHA,
             'hasta.string' => self::MENSAJE_FECHA,

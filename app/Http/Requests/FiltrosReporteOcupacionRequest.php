@@ -27,12 +27,14 @@ class FiltrosReporteOcupacionRequest extends FiltrosReporteRequest
             'cohorte_id' => ['bail', 'nullable', 'uuid', 'exists:cohortes,id'],
             'desde' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
             'hasta' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
+            'orden' => ['bail', 'nullable', 'string', Rule::in(array_keys(ReporteOcupacionService::ORDENES))],
         ];
     }
 
     public function datosFormulario(): array
     {
         return [
+            'ordenes' => array_map(fn (string $valor, string $nombre) => ['value' => $valor, 'label' => $nombre], array_keys(ReporteOcupacionService::ORDENES), ReporteOcupacionService::ORDENES),
             'estados' => EstadoPlanificacion::cases(),
             'cohortes' => Cohorte::with('programa:id,nombre')->orderBy('nombre')->orderBy('id')->get(['id', 'programa_id', 'nombre']),
             'tipos' => array_map(fn (string $valor, string $nombre) => ['value' => $valor, 'label' => $nombre], array_keys(ReporteOcupacionService::TIPOS), ReporteOcupacionService::TIPOS),

@@ -2,17 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { claveCache, guardarCache, leerCache } from '../../api/cache';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AtajosDeFecha from '../../componentes/AtajosDeFecha';
 import AvisoError from '../../componentes/AvisoError';
 import { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import GrupoDeFiltro from '../../componentes/GrupoDeFiltro';
 import Icono from '../../componentes/Icono';
+import Insignia from '../../componentes/Insignia';
 import Paginacion from '../../componentes/Paginacion';
 import RangoDeFechas from '../../componentes/RangoDeFechas';
 import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
 import usePaginaLocal from '../../hooks/usePaginaLocal';
+import { PERIODOS, periodoAplicado, rangoDePeriodo } from '../../lib/fechas';
+import { vistaEnPantalla } from '../../lib/reporteEnPantalla';
 
 const REPORTES = [
     {
@@ -29,6 +33,8 @@ const REPORTES = [
     {
         clave: 'ocupacion',
         etiqueta: 'Grupos',
+        orden: 'Fecha',
+        notaPeriodo: 'El período elige los grupos que funcionaron en esas fechas; los inscritos son todos los del grupo.',
         subtitulo: 'Grupos según período, edición, estado, tipo y modalidad.',
         fechas: true,
         etiquetaFechas: 'Período',
@@ -42,6 +48,8 @@ const REPORTES = [
     {
         clave: 'ediciones',
         etiqueta: 'Ediciones',
+        orden: 'Programa',
+        notaPeriodo: 'El período elige las ediciones que funcionaron en esas fechas; las matrículas son todas las de la edición.',
         subtitulo: 'Ediciones de cada programa con su período, grupos y matrículas.',
         fechas: true,
         etiquetaFechas: 'Período',
@@ -62,7 +70,7 @@ const REPORTES = [
 // Enlaces guardados de reportes que ahora son parte de "Matrículas".
 const CLAVES_ANTERIORES = { 'matriculas-nominal': 'matriculas', catalogo: 'matriculas' };
 
-const CAMPOS_FILTRO = ['desde', 'hasta', 'programa_id', 'rol', 'estado', 'cohorte_id', 'origen', 'tipo', 'modalidad'];
+const CAMPOS_FILTRO = ['desde', 'hasta', 'programa_id', 'rol', 'estado', 'cohorte_id', 'origen', 'tipo', 'modalidad', 'orden'];
 
 const ETIQUETA_ESTADO = {
     programado: 'Programado',
@@ -74,16 +82,17 @@ const ETIQUETA_ESTADO = {
 const claseLista = `${claseControl} min-h-9! w-auto! max-w-full sm:max-w-72! rounded-full! py-1! text-sm`;
 
 /** El total y las descargas usan todas las filas: solo se pagina lo que se ve. */
-function SeccionReporte({ seccion, avisoSinDatos }) {
-    const pagina = usePaginaLocal(seccion.filas);
+function SeccionReporte({ clave, seccion, avisoSinDatos }) {
+    const vista = vistaEnPantalla(clave, seccion);
+    const pagina = usePaginaLocal(vista.filas);
 
     return (
         <section aria-label={seccion.titulo}>
             <TablaDatos
                 caption={seccion.titulo}
-                columnas={seccion.columnas.map((c) => ({
+                columnas={vista.columnas.map((c) => ({
                     etiqueta: c.titulo,
-                    alinear: c.tipo === 'entero' ? 'derecha' : 'izquierda',
+                    alinear: c.numerica ? 'derecha' : 'izquierda',
                 }))}
                 vacio={seccion.filas.length === 0}
                 vacioIcono="reportes"
@@ -95,9 +104,15 @@ function SeccionReporte({ seccion, avisoSinDatos }) {
                         {fila.map((celda, j) => (
                             <td
                                 key={j}
-                                className={`px-6 py-4 text-sm ${seccion.columnas[j]?.tipo === 'entero' ? 'text-right tabular-nums' : ''}`}
+                                className={`px-4 py-3.5 text-sm ${vista.columnas[j].numerica ? 'text-right tabular-nums' : ''}`}
                             >
-                                {celda}
+                                <span className="inline-flex flex-wrap items-center gap-2">
+                                    {celda.texto}
+                                    {celda.insignia && <Insignia tono={celda.insignia.tono}>{celda.insignia.texto}</Insignia>}
+                                </span>
+                                {celda.detalle && (
+                                    <span className="block text-xs text-(--color-texto-suave)">{celda.detalle}</span>
+                                )}
                             </td>
                         ))}
                     </tr>
@@ -169,13 +184,17 @@ export default function Reportes() {
         cargar(activo, query);
     }, [cargar, activo, query]);
 
-    function filtrar(campo, valor) {
+    function filtrarVarios(cambios) {
         const siguiente = new URLSearchParams(parametros);
         siguiente.set('r', activo);
-        if (valor) siguiente.set(campo, valor);
-        else siguiente.delete(campo);
+        for (const [campo, valor] of Object.entries(cambios)) {
+            if (valor) siguiente.set(campo, valor);
+            else siguiente.delete(campo);
+        }
         setParametros(siguiente);
     }
+
+    const filtrar = (campo, valor) => filtrarVarios({ [campo]: valor });
 
     function quitarFiltros() {
         setParametros(new URLSearchParams({ r: activo }));
@@ -255,6 +274,12 @@ export default function Reportes() {
             todos: extra.campo === 'modalidad' ? 'Todas' : 'Todos',
             opciones: (opciones[extra.opciones] ?? []).map((o) => [o.value, o.label]),
         })),
+        definicion.orden && {
+            campo: 'orden',
+            etiqueta: 'Orden',
+            todos: definicion.orden,
+            opciones: (opciones.ordenes ?? []).map((o) => [o.value, o.label]),
+        },
     ].filter(Boolean);
 
     const errorDe = (campo) =>
@@ -267,7 +292,25 @@ export default function Reportes() {
 
     return (
         <section>
-            <EncabezadoPagina titulo="Reportes" subtitulo={definicion.subtitulo} />
+            <EncabezadoPagina
+                titulo="Reportes"
+                subtitulo={definicion.subtitulo}
+                acciones={[
+                    ['pdf', 'PDF', 'documento'],
+                    ['excel', 'Excel', 'guardar'],
+                ].map(([formato, nombre, icono]) => (
+                    <button
+                        key={formato}
+                        type="button"
+                        disabled={!puedeDescargar || descargando !== null}
+                        onClick={() => descargar(formato)}
+                        className="btn btn-secundario"
+                    >
+                        <Icono nombre={icono} className="h-4 w-4 opacity-70" />
+                        {descargando === formato ? `Generando ${nombre}…` : `Descargar ${nombre}`}
+                    </button>
+                ))}
+            />
 
             <nav
                 role="tablist"
@@ -298,6 +341,15 @@ export default function Reportes() {
 
             <div className="superficie mb-6 flex flex-col gap-4 rounded-2xl p-4 shadow-sm">
                 <div className="flex flex-wrap items-start gap-3">
+                    {definicion.fechas && (
+                        <AtajosDeFecha
+                            etiqueta="Períodos"
+                            opciones={PERIODOS}
+                            activo={periodoAplicado(filtro('desde'), filtro('hasta'))}
+                            rangoDe={rangoDePeriodo}
+                            alElegir={filtrarVarios}
+                        />
+                    )}
                     {definicion.fechas && (
                         <div className="max-w-full">
                             <RangoDeFechas
@@ -330,6 +382,13 @@ export default function Reportes() {
                         </div>
                     ))}
                 </div>
+
+                {definicion.notaPeriodo && (filtro('desde') || filtro('hasta')) && (
+                    <p className="flex items-start gap-2 text-xs text-(--color-texto-suave)">
+                        <Icono nombre="info" className="h-4 w-4 shrink-0" />
+                        <span>{definicion.notaPeriodo}</span>
+                    </p>
+                )}
 
                 {grupos.length > 0 && (
                     <div className="flex flex-wrap items-start gap-x-8 gap-y-3 border-t border-(--color-borde) pt-4">
@@ -396,33 +455,12 @@ export default function Reportes() {
                     {reporte.secciones.map((seccion) => (
                         <SeccionReporte
                             key={`${activo}|${query}|${seccion.titulo}`}
+                            clave={activo}
                             seccion={seccion}
                             avisoSinDatos={reporte.aviso_sin_datos}
                         />
                     ))}
 
-                    {puedeDescargar && (
-                        <div className="flex flex-wrap items-center justify-end gap-3">
-                            <button
-                                type="button"
-                                disabled={descargando !== null}
-                                onClick={() => descargar('pdf')}
-                                className="btn btn-secundario"
-                            >
-                                <Icono nombre="documento" className="h-4 w-4 opacity-70" />
-                                {descargando === 'pdf' ? 'Generando PDF…' : 'Descargar PDF'}
-                            </button>
-                            <button
-                                type="button"
-                                disabled={descargando !== null}
-                                onClick={() => descargar('excel')}
-                                className="btn btn-secundario"
-                            >
-                                <Icono nombre="guardar" className="h-4 w-4 opacity-70" />
-                                {descargando === 'excel' ? 'Generando Excel…' : 'Descargar Excel'}
-                            </button>
-                        </div>
-                    )}
                 </div>
             )}
         </section>

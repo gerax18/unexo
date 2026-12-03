@@ -99,8 +99,8 @@ class ReportesAmpliadosTest extends TestCase
 
         $respuesta->assertJsonPath('totales', [['etiqueta' => 'Total de ediciones', 'valor' => 2]]);
         $this->assertSame([
-            ['DEMO Programa X', 'Edición 2', '01/03/2026', '30/08/2026', 'Programado', '3', '10'],
-            ['DEMO Programa Z', 'Vacía', '01/03/2026', '30/08/2026', 'Programado', '0', '0'],
+            ['DEMO Programa X', 'Edición 2', '01/03/2026', '30/08/2026', 'Programado', '3', '8', '2', '—'],
+            ['DEMO Programa Z', 'Vacía', '01/03/2026', '30/08/2026', 'Programado', '0', '0', '0', 'Sin matrículas'],
         ], $this->filas($respuesta, 'Ediciones'));
     }
 

@@ -41,7 +41,7 @@ class ReportesPorFiltrosTest extends TestCase
         $esperadas = [
             'matriculas' => ['Estudiante', 'Programa', 'Edición', 'Estado', 'Origen', 'Fecha de matrícula', 'Fecha de retiro'],
             'ocupacion' => ['Grupo', 'Módulo', 'Edición', 'Docente', 'Modalidad', 'Inicio', 'Fin', 'Estado', 'Inscritos', 'Cupo mínimo', 'Cupo'],
-            'ediciones' => ['Programa', 'Edición', 'Inicio', 'Fin', 'Estado', 'Grupos', 'Matrículas'],
+            'ediciones' => ['Programa', 'Edición', 'Inicio', 'Fin', 'Estado', 'Grupos', 'Matrículas', 'Retiradas', 'Observación'],
             'usuarios' => ['Nombre', 'Rol', 'Estado', 'Fecha de registro'],
         ];
 
@@ -121,6 +121,81 @@ class ReportesPorFiltrosTest extends TestCase
         }
         $this->reporte('ocupacion', ['modalidad' => 'otro'])
             ->assertStatus(422)->assertJsonPath('errors.modalidad.0', 'El filtro elegido no es válido.');
+    }
+
+    // RF-26, RF-29, RF-30, CA-14, CA-16
+    public function test_grupos_se_ordena_por_inscritos_con_posicion(): void
+    {
+        foreach (['DEMO A tres' => 3, 'DEMO B cinco' => 5, 'DEMO C tres' => 3] as $nombre => $cantidad) {
+            $grupo = $this->grupo(['nombre' => $nombre]);
+            foreach (range(1, $cantidad) as $i) {
+                $this->inscribir($this->matricula(), $grupo);
+            }
+        }
+        $orden = fn (TestResponse $r) => array_map(fn (array $f) => [$f[0], $f[1]], $this->filas($r));
+
+        $porFecha = $this->reporte('ocupacion');
+        $this->assertSame('Grupo', $this->columnas($porFecha)[0]);
+        $this->assertContains(['etiqueta' => 'Orden', 'valor' => 'Fecha'], $porFecha->json('filtros_aplicados'));
+
+        $mas = $this->reporte('ocupacion', ['orden' => 'mas']);
+        $this->assertSame('Posición', $this->columnas($mas)[0]);
+        $this->assertSame([['1', 'DEMO B cinco'], ['2', 'DEMO A tres'], ['3', 'DEMO C tres']], $orden($mas));
+        $this->assertContains(['etiqueta' => 'Orden', 'valor' => 'Más inscritos'], $mas->json('filtros_aplicados'));
+
+        $menos = $this->reporte('ocupacion', ['orden' => 'menos']);
+        $this->assertSame([['1', 'DEMO A tres'], ['2', 'DEMO C tres'], ['3', 'DEMO B cinco']], $orden($menos));
+        $this->assertSame(['mas', 'menos'], array_column($menos->json('opciones.ordenes'), 'value'));
+    }
+
+    // RF-27, RF-28, RF-29, CA-15
+    public function test_ediciones_se_ordena_por_matriculas_no_retiradas(): void
+    {
+        $programa = $this->programa();
+        $mucha = $this->cohorte($programa, 'Mucha');
+        foreach (range(1, 3) as $i) {
+            $this->matricula(['cohorte' => $mucha]);
+        }
+        $this->matricula(['cohorte' => $mucha, 'estado' => EstadoMatricula::Retirado]);
+        $vacia = $this->cohorte($programa, 'Vacía');
+        $this->matricula(['cohorte' => $vacia, 'estado' => EstadoMatricula::Retirado]);
+
+        $mas = $this->reporte('ediciones', ['orden' => 'mas']);
+        $this->assertSame(
+            ['Posición', 'Programa', 'Edición', 'Inicio', 'Fin', 'Estado', 'Grupos', 'Matrículas', 'Retiradas', 'Observación'],
+            $this->columnas($mas),
+        );
+        $resumen = fn (array $f) => [$f[0], $f[2], $f[7], $f[8], $f[9]];
+        $this->assertSame(
+            [['1', 'Mucha', '3', '1', '—'], ['2', 'Vacía', '0', '1', 'Sin matrículas']],
+            array_map($resumen, $this->filas($mas)),
+        );
+        $this->assertSame(['Vacía', 'Mucha'], array_column($this->filas($this->reporte('ediciones', ['orden' => 'menos'])), 2));
+        $this->assertContains(['etiqueta' => 'Orden', 'valor' => 'Más matrículas'], $mas->json('filtros_aplicados'));
+        $this->assertContains(['etiqueta' => 'Orden', 'valor' => 'Programa'], $this->reporte('ediciones')->json('filtros_aplicados'));
+    }
+
+    // Spec §6
+    public function test_un_orden_desconocido_no_calcula_el_reporte(): void
+    {
+        foreach (['ocupacion', 'ediciones'] as $slug) {
+            $this->reporte($slug, ['orden' => 'otro'])
+                ->assertStatus(422)->assertJsonPath('errors.orden.0', 'El filtro elegido no es válido.');
+        }
+    }
+
+    // RF-34
+    public function test_los_nombres_y_el_genero_de_los_filtros_coinciden(): void
+    {
+        $this->reporte('ocupacion')->assertJsonPath('titulo', 'Reporte de grupos');
+
+        foreach (['matriculas', 'ocupacion'] as $slug) {
+            $this->assertContains(['etiqueta' => 'Edición', 'valor' => 'Todas'], $this->reporte($slug)->json('filtros_aplicados'), $slug);
+        }
+        $this->assertContains(
+            ['etiqueta' => 'Fecha de matrícula desde', 'valor' => 'Todas'],
+            $this->reporte('matriculas')->json('filtros_aplicados'),
+        );
     }
 
     // RF-01

@@ -49,3 +49,26 @@ export function gradienteDeCodigo(codigo = '') {
 export function gradienteNeonAleatorio() {
     return `grad-card-${Math.floor(Math.random() * 6)}`;
 }
+
+// Períodos de calendario completos, para los reportes.
+export const PERIODOS = [
+    ['mes', 'Este mes'],
+    ['mes_anterior', 'Mes anterior'],
+    ['anio', 'Este año'],
+];
+
+export function rangoDePeriodo(clave, hoy = new Date()) {
+    const anio = hoy.getFullYear();
+    if (clave === 'anio') return { desde: `${anio}-01-01`, hasta: `${anio}-12-31` };
+    const mes = hoy.getMonth() - (clave === 'mes_anterior' ? 1 : 0);
+    // El día 0 del mes siguiente es el último de este.
+    return { desde: fechaLocal(new Date(anio, mes, 1)), hasta: fechaLocal(new Date(anio, mes + 1, 0)) };
+}
+
+export function periodoAplicado(desde, hasta, hoy = new Date()) {
+    const periodo = PERIODOS.find(([clave]) => {
+        const rango = rangoDePeriodo(clave, hoy);
+        return rango.desde === desde && rango.hasta === hasta;
+    });
+    return periodo?.[0] ?? null;
+}

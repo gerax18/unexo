@@ -22,11 +22,18 @@ class ReporteOcupacionService
 
     public const TIPOS = ['cohorte' => 'De Edición', 'suelto' => 'Módulos Sueltos'];
 
-    /** @param array{estado?: string, tipo?: string, modalidad?: string, cohorte_id?: string, desde?: string, hasta?: string} $filtros ya validados */
+    public const ORDENES = ['mas' => 'Más inscritos', 'menos' => 'Menos inscritos'];
+
+    /** @param array{estado?: string, tipo?: string, modalidad?: string, cohorte_id?: string, desde?: string, hasta?: string, orden?: string} $filtros ya validados */
     public function generar(array $filtros = []): Reporte
     {
         $generadoEn = Reporte::ahora();
         $grupos = $this->grupos($filtros);
+        $orden = $filtros['orden'] ?? null;
+        // El orden de PHP es estable: a igual cantidad se mantiene el orden por fecha.
+        if ($orden) {
+            $grupos = $grupos->sortBy('inscritos', SORT_REGULAR, $orden === 'mas')->values();
+        }
 
         $filas = [];
         $noAlcanzan = 0;
@@ -50,10 +57,13 @@ class ReporteOcupacionService
         }
 
         $cantidad = count($filas);
+        if ($orden) {
+            $filas = array_map(fn (array $fila, int $i) => [$i + 1, ...$fila], $filas, array_keys($filas));
+        }
 
         return new Reporte(
-            titulo: 'Reporte de ocupación de grupos',
-            archivo: 'ocupacion-grupos',
+            titulo: 'Reporte de grupos',
+            archivo: 'grupos',
             generadoEn: $generadoEn,
             filtros: $this->describirFiltros($filtros),
             totales: [
@@ -63,6 +73,7 @@ class ReporteOcupacionService
             secciones: $cantidad === 0 ? [] : [[
                 'titulo' => 'Grupos',
                 'columnas' => [
+                    ...($orden ? [['titulo' => 'Posición', 'tipo' => 'entero']] : []),
                     ['titulo' => 'Grupo', 'tipo' => 'texto'],
                     ['titulo' => 'Módulo', 'tipo' => 'texto'],
                     ['titulo' => 'Edición', 'tipo' => 'texto'],
@@ -124,9 +135,10 @@ class ReporteOcupacionService
             ['etiqueta' => 'Estado del grupo', 'valor' => isset($filtros['estado']) ? EstadoPlanificacion::from($filtros['estado'])->label() : 'Todos'],
             ['etiqueta' => 'Tipo', 'valor' => self::TIPOS[$filtros['tipo'] ?? ''] ?? 'Todos'],
             ['etiqueta' => 'Modalidad', 'valor' => Modalidad::tryFrom($filtros['modalidad'] ?? '')?->label() ?? 'Todas'],
-            ['etiqueta' => 'Edición', 'valor' => isset($filtros['cohorte_id']) ? Cohorte::find($filtros['cohorte_id'])?->nombre ?? 'Todos' : 'Todos'],
+            ['etiqueta' => 'Edición', 'valor' => isset($filtros['cohorte_id']) ? Cohorte::find($filtros['cohorte_id'])?->nombre ?? 'Todas' : 'Todas'],
             ['etiqueta' => 'Período desde', 'valor' => $fecha($filtros['desde'] ?? null)],
             ['etiqueta' => 'Período hasta', 'valor' => $fecha($filtros['hasta'] ?? null)],
+            ['etiqueta' => 'Orden', 'valor' => self::ORDENES[$filtros['orden'] ?? ''] ?? 'Fecha'],
         ];
     }
 }

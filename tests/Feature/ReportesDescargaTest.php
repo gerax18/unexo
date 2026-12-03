@@ -85,7 +85,7 @@ class ReportesDescargaTest extends TestCase
     {
         $this->datosDeEjemplo();
 
-        foreach (['matriculas' => 'matriculas', 'ocupacion' => 'ocupacion-grupos', 'usuarios' => 'usuarios'] as $reporte => $archivo) {
+        foreach (['matriculas' => 'matriculas', 'ocupacion' => 'grupos', 'usuarios' => 'usuarios'] as $reporte => $archivo) {
             $respuesta = $this->desde("/api/panel/reportes/{$reporte}/pdf")->assertOk();
 
             $this->assertSame('application/pdf', $respuesta->headers->get('Content-Type'));
@@ -179,7 +179,7 @@ class ReportesDescargaTest extends TestCase
         $this->assertSame('Reporte de matrículas', $filas[0][0]);
         $this->assertSame('2026-03-30 12:05', $this->filaQueEmpiezaCon($filas, 'Generado el')[1]->format('Y-m-d H:i'));
         $this->assertSame('01/03/2026', $this->filaQueEmpiezaCon($filas, 'Fecha de matrícula desde')[1]);
-        $this->assertSame('Todos', $this->filaQueEmpiezaCon($filas, 'Fecha de matrícula hasta')[1]);
+        $this->assertSame('Todas', $this->filaQueEmpiezaCon($filas, 'Fecha de matrícula hasta')[1]);
         $this->assertSame(4, $this->filaQueEmpiezaCon($filas, 'Total de matrículas')[1]);
 
         $this->assertSame(

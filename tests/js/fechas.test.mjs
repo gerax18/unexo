@@ -1,7 +1,7 @@
 // Spec 023 (RF-18, RF-20). Ejecutar: node --test tests/js/fechas.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ATAJOS_DE_FECHA, atajoAplicado, rangoDeAtajo } from '../../resources/js/spa/lib/fechas.js';
+import { ATAJOS_DE_FECHA, PERIODOS, atajoAplicado, periodoAplicado, rangoDeAtajo, rangoDePeriodo } from '../../resources/js/spa/lib/fechas.js';
 import { avisoDeControl } from '../../resources/js/spa/validacionCampo.js';
 
 // Casi medianoche y a principios de año: la fecha es la local, no la UTC.
@@ -27,4 +27,13 @@ test('RF-18: una fecha fuera de rango se explica con la fecha en formato local',
 
     assert.equal(avisoDeControl(control({ rangeUnderflow: true })), 'Elige una fecha desde el 05/01/2027.');
     assert.equal(avisoDeControl(control({ rangeOverflow: true })), 'Elige una fecha hasta el 01/12/2026.');
+});
+
+test('024 RF-24: mes, mes anterior y año abarcan el período completo', () => {
+    assert.deepEqual(PERIODOS.map(([, etiqueta]) => etiqueta), ['Este mes', 'Mes anterior', 'Este año']);
+    assert.deepEqual(rangoDePeriodo('mes', HOY), { desde: '2027-01-01', hasta: '2027-01-31' });
+    assert.deepEqual(rangoDePeriodo('mes_anterior', HOY), { desde: '2026-12-01', hasta: '2026-12-31' });
+    assert.deepEqual(rangoDePeriodo('anio', HOY), { desde: '2027-01-01', hasta: '2027-12-31' });
+    assert.equal(periodoAplicado('2026-12-01', '2026-12-31', HOY), 'mes_anterior');
+    assert.equal(periodoAplicado('2026-12-01', '', HOY), null);
 });

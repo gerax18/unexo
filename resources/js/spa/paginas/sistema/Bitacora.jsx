@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AvisoError from '../../componentes/AvisoError';
+import AtajosDeFecha from '../../componentes/AtajosDeFecha';
 import BuscadorDeLista from '../../componentes/BuscadorDeLista';
 import { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
@@ -79,24 +80,13 @@ export default function Bitacora() {
                 </BuscadorDeLista>
 
                 <div className="flex flex-wrap items-center gap-3 text-sm text-(--color-texto-suave)">
-                    <div role="group" aria-label="Atajos de fecha" className="flex flex-wrap gap-1 rounded-full bg-(--color-superficie-2) p-1">
-                        {ATAJOS_DE_FECHA.map(([dias, etiqueta]) => (
-                            <button
-                                key={dias}
-                                type="button"
-                                aria-pressed={atajo === dias}
-                                // Pulsar el atajo marcado quita el rango.
-                                onClick={() => filtrarVarios(atajo === dias ? { desde: '', hasta: '' } : rangoDeAtajo(dias))}
-                                className={`cursor-pointer rounded-full px-3 py-1 text-sm font-medium transition-colors ${
-                                    atajo === dias
-                                        ? 'bg-(--color-superficie) text-(--color-acento) shadow-sm'
-                                        : 'text-(--color-texto-suave) hover:text-(--color-texto)'
-                                }`}
-                            >
-                                {etiqueta}
-                            </button>
-                        ))}
-                    </div>
+                    <AtajosDeFecha
+                        etiqueta="Atajos de fecha"
+                        opciones={ATAJOS_DE_FECHA}
+                        activo={atajo}
+                        rangoDe={rangoDeAtajo}
+                        alElegir={filtrarVarios}
+                    />
 
                     <RangoDeFechas desde={desde} hasta={hasta} alCambiar={filtrar} />
 
