@@ -42,7 +42,7 @@ class ReporteEdicionesService
     private function ediciones(array $filtros): Collection
     {
         return Cohorte::query()
-            ->with('programa:id,nombre')
+            ->with('programa:id,nombre,precio')
             // Histórico: todos los grupos; las matrículas retiradas se cuentan aparte.
             ->withCount([
                 'grupos',
@@ -75,6 +75,7 @@ class ReporteEdicionesService
                 ['titulo' => 'Matrículas', 'tipo' => 'entero'],
                 ['titulo' => 'Retiradas', 'tipo' => 'entero'],
                 ['titulo' => 'Observación', 'tipo' => 'texto'],
+                ['titulo' => 'Precio (Bs)', 'tipo' => 'monto'],
             ],
             'filas' => $ediciones->map(fn (Cohorte $edicion) => [
                 $edicion->programa->nombre,
@@ -86,6 +87,7 @@ class ReporteEdicionesService
                 (int) $edicion->vigentes_count,
                 (int) $edicion->retiradas_count,
                 (int) $edicion->vigentes_count === 0 ? 'Sin matrículas' : null,
+                $edicion->programa->precio,
             ])->all(),
         ];
 

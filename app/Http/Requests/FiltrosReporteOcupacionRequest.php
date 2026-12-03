@@ -5,7 +5,10 @@ namespace App\Http\Requests;
 use App\Enums\EstadoPlanificacion;
 use App\Enums\Modalidad;
 use App\Http\Requests\Concerns\ValidaRangoDeFechas;
+use App\Models\Aula;
 use App\Models\Cohorte;
+use App\Models\Modulo;
+use App\Models\User;
 use App\Services\ReporteOcupacionService;
 use Illuminate\Validation\Rule;
 
@@ -25,6 +28,9 @@ class FiltrosReporteOcupacionRequest extends FiltrosReporteRequest
             'tipo' => ['bail', 'nullable', 'string', Rule::in(array_keys(ReporteOcupacionService::TIPOS))],
             'modalidad' => ['bail', 'nullable', 'string', Rule::enum(Modalidad::class)],
             'cohorte_id' => ['bail', 'nullable', 'uuid', 'exists:cohortes,id'],
+            'docente_id' => ['bail', 'nullable', 'uuid', 'exists:users,id'],
+            'modulo_id' => ['bail', 'nullable', 'uuid', 'exists:modulos,id'],
+            'aula_id' => ['bail', 'nullable', 'uuid', 'exists:aulas,id'],
             'desde' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
             'hasta' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
             'orden' => ['bail', 'nullable', 'string', Rule::in(array_keys(ReporteOcupacionService::ORDENES))],
@@ -34,6 +40,11 @@ class FiltrosReporteOcupacionRequest extends FiltrosReporteRequest
     public function datosFormulario(): array
     {
         return [
+            // Solo quienes dictan algún grupo; del docente se entrega el nombre, nada más.
+            'docentes' => User::whereHas('gruposComoDocente')->orderBy('apellidos')->orderBy('nombres')->get(['id', 'nombres', 'apellidos'])
+                ->map(fn (User $u) => ['id' => $u->id, 'nombre' => trim("{$u->nombres} {$u->apellidos}")])->all(),
+            'modulos' => Modulo::whereHas('grupos')->orderBy('nombre')->orderBy('id')->get(['id', 'nombre']),
+            'aulas' => Aula::orderBy('nombre')->orderBy('id')->get(['id', 'nombre']),
             'ordenes' => array_map(fn (string $valor, string $nombre) => ['value' => $valor, 'label' => $nombre], array_keys(ReporteOcupacionService::ORDENES), ReporteOcupacionService::ORDENES),
             'estados' => EstadoPlanificacion::cases(),
             'cohortes' => Cohorte::with('programa:id,nombre')->orderBy('nombre')->orderBy('id')->get(['id', 'programa_id', 'nombre']),

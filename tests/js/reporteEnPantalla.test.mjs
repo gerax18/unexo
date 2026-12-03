@@ -51,3 +51,38 @@ test('los demás reportes se muestran tal cual', () => {
 
     assert.deepEqual(vista.filas[0], [{ texto: 'Ana' }, { insignia: { texto: 'Inactivo', tono: 'error' } }]);
 });
+
+test('025 RF-16: matrículas reúne módulo y grupo, y el retiro bajo la matrícula', () => {
+    const base = seccion(['Estudiante', 'Módulo', 'Grupo', 'Fecha de matrícula', 'Fecha de retiro', 'Saldo pendiente (Bs)'],
+        ['Ana', 'Excel', 'G1', '01/03/2026', '05/04/2026', '50,00'],
+        ['Beto', '—', '—', '02/03/2026', '—', '—']);
+    base.columnas[5].tipo = 'monto';
+    const vista = vistaEnPantalla('matriculas', base);
+
+    assert.deepEqual(vista.columnas.map((c) => c.titulo), ['Estudiante', 'Módulo', 'Fecha de matrícula', 'Saldo pendiente (Bs)']);
+    assert.deepEqual(vista.filas[0][1], { texto: 'Excel', detalle: 'G1' });
+    assert.deepEqual(vista.filas[0][2], { texto: '01/03/2026', detalle: 'Retiro: 05/04/2026' });
+    assert.deepEqual(vista.filas[1][1], { texto: '—' });
+    assert.deepEqual(vista.filas[1][2], { texto: '02/03/2026' });
+    assert.equal(vista.columnas[3].numerica, true);
+});
+
+test('025 RF-04: grupos muestra la capacidad bajo el aula', () => {
+    const vista = vistaEnPantalla('ocupacion', seccion(['Aula', 'Capacidad', 'Horario'],
+        ['A-1', '30', 'Lunes 19:00–21:00'], ['—', '—', '—']));
+
+    assert.deepEqual(vista.columnas.map((c) => c.titulo), ['Aula', 'Horario']);
+    assert.deepEqual(vista.filas[0][0], { texto: 'A-1', detalle: 'Capacidad 30' });
+    assert.deepEqual(vista.filas[1][0], { texto: '—' });
+});
+
+test('025 RF-06 y RF-07: ediciones muestra el período y el precio bajo el programa', () => {
+    const vista = vistaEnPantalla('ediciones', seccion(['Programa', 'Edición', 'Inicio', 'Fin', 'Precio (Bs)'],
+        ['Diplomado', 'A', '01/03/2026', '30/04/2026', '1.500,00'], ['Curso', 'B', '—', '—', '—']));
+
+    assert.deepEqual(vista.columnas.map((c) => c.titulo), ['Programa', 'Edición', 'Período']);
+    assert.deepEqual(vista.filas[0][0], { texto: 'Diplomado', detalle: 'Bs 1.500,00' });
+    assert.deepEqual(vista.filas[0][2], { texto: '01/03/2026 – 30/04/2026' });
+    assert.deepEqual(vista.filas[1][0], { texto: 'Curso' });
+    assert.deepEqual(vista.filas[1][2], { texto: '—' });
+});

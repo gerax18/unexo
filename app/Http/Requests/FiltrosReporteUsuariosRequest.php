@@ -23,6 +23,7 @@ class FiltrosReporteUsuariosRequest extends FiltrosReporteRequest
             'estado' => ['bail', 'nullable', 'string', Rule::enum(EstadoUsuario::class)],
             'desde' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
             'hasta' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
+            'sin_acceso_desde' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
         ];
     }
 

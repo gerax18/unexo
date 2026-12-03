@@ -22,24 +22,31 @@ const REPORTES = [
     {
         clave: 'matriculas',
         etiqueta: 'Matrículas',
-        subtitulo: 'Estudiantes matriculados según fecha, programa, edición, estado y origen.',
+        subtitulo: 'Estudiantes matriculados según fecha, programa, edición, módulo, estado, origen y saldo.',
         fechas: true,
         etiquetaFechas: 'Fecha de matrícula',
         programa: true,
         estado: true,
         cohorte: true,
-        extras: [{ campo: 'origen', etiqueta: 'Origen', opciones: 'origenes' }],
+        modulo: true,
+        extras: [
+            { campo: 'origen', etiqueta: 'Origen', opciones: 'origenes' },
+            { campo: 'saldo', etiqueta: 'Saldo', opciones: 'saldos' },
+        ],
     },
     {
         clave: 'ocupacion',
         etiqueta: 'Grupos',
         orden: 'Fecha',
         notaPeriodo: 'El período elige los grupos que funcionaron en esas fechas; los inscritos son todos los del grupo.',
-        subtitulo: 'Grupos según período, edición, estado, tipo y modalidad.',
+        subtitulo: 'Grupos según período, edición, docente, módulo, aula, estado, tipo y modalidad.',
         fechas: true,
         etiquetaFechas: 'Período',
         estado: true,
         cohorte: true,
+        docente: true,
+        modulo: true,
+        aula: true,
         extras: [
             { campo: 'tipo', etiqueta: 'Tipo', opciones: 'tipos' },
             { campo: 'modalidad', etiqueta: 'Modalidad', opciones: 'modalidades' },
@@ -59,18 +66,20 @@ const REPORTES = [
     {
         clave: 'usuarios',
         etiqueta: 'Usuarios',
-        subtitulo: 'Usuarios según rol, estado y fecha de registro.',
+        subtitulo: 'Usuarios según rol, estado, fecha de registro y último acceso.',
         fechas: true,
         etiquetaFechas: 'Registro',
         rol: true,
         estado: true,
+        sinAcceso: true,
     },
 ];
 
 // Enlaces guardados de reportes que ahora son parte de "Matrículas".
 const CLAVES_ANTERIORES = { 'matriculas-nominal': 'matriculas', catalogo: 'matriculas' };
 
-const CAMPOS_FILTRO = ['desde', 'hasta', 'programa_id', 'rol', 'estado', 'cohorte_id', 'origen', 'tipo', 'modalidad', 'orden'];
+const CAMPOS_FILTRO = ['desde', 'hasta', 'programa_id', 'rol', 'estado', 'cohorte_id', 'docente_id', 'modulo_id', 'aula_id',
+    'origen', 'saldo', 'tipo', 'modalidad', 'orden', 'sin_acceso_desde'];
 
 const ETIQUETA_ESTADO = {
     programado: 'Programado',
@@ -237,6 +246,8 @@ export default function Reportes() {
     const puedeDescargar = !cargando && reporte && !aviso && Object.keys(errores).length === 0;
     const filtro = (campo) => parametros.get(campo) ?? '';
 
+    const porNombre = (lista) => (lista ?? []).map((o) => [String(o.id), o.nombre]);
+
     const listas = [
         definicion.programa && {
             campo: 'programa_id',
@@ -252,6 +263,24 @@ export default function Reportes() {
                 String(c.id),
                 c.programa?.nombre ? `${c.programa.nombre} · ${c.nombre}` : c.nombre,
             ]),
+        },
+        definicion.docente && {
+            campo: 'docente_id',
+            etiqueta: 'Docente',
+            todos: 'Todos los docentes',
+            opciones: porNombre(opciones.docentes),
+        },
+        definicion.modulo && {
+            campo: 'modulo_id',
+            etiqueta: 'Módulo',
+            todos: 'Todos los módulos',
+            opciones: porNombre(opciones.modulos),
+        },
+        definicion.aula && {
+            campo: 'aula_id',
+            etiqueta: 'Aula',
+            todos: 'Todas las aulas',
+            opciones: porNombre(opciones.aulas),
         },
     ].filter(Boolean);
 
@@ -381,6 +410,20 @@ export default function Reportes() {
                             {errorDe(l.campo)}
                         </div>
                     ))}
+                    {definicion.sinAcceso && (
+                        <div className="max-w-full">
+                            <label className="flex flex-wrap items-center gap-2 rounded-3xl border border-(--color-borde) px-4 py-0.5 text-sm text-(--color-texto-suave) focus-within:border-(--color-acento) focus-within:ring-2 focus-within:ring-(--color-realce)/30">
+                                <span className="font-medium">Sin ingresar desde</span>
+                                <input
+                                    type="date"
+                                    className="cursor-pointer bg-transparent py-1 text-sm text-(--color-texto) focus:outline-none"
+                                    value={filtro('sin_acceso_desde')}
+                                    onChange={(e) => filtrar('sin_acceso_desde', e.target.value)}
+                                />
+                            </label>
+                            {errorDe('sin_acceso_desde')}
+                        </div>
+                    )}
                 </div>
 
                 {definicion.notaPeriodo && (filtro('desde') || filtro('hasta')) && (

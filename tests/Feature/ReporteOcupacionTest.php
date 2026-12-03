@@ -336,6 +336,9 @@ class ReporteOcupacionTest extends TestCase
             ['etiqueta' => 'Período desde', 'valor' => '01/03/2026'],
             ['etiqueta' => 'Período hasta', 'valor' => 'Todos'],
             ['etiqueta' => 'Orden', 'valor' => 'Fecha'],
+            ['etiqueta' => 'Docente', 'valor' => 'Todos'],
+            ['etiqueta' => 'Módulo', 'valor' => 'Todos'],
+            ['etiqueta' => 'Aula', 'valor' => 'Todas'],
         ], $res->json('filtros_aplicados'));
     }
 }

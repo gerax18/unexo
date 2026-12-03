@@ -39,10 +39,10 @@ class ReportesPorFiltrosTest extends TestCase
         $this->inscribir($this->matricula(['cohorte' => $cohorte]), $this->grupo(['cohorte' => $cohorte]));
 
         $esperadas = [
-            'matriculas' => ['Estudiante', 'Programa', 'Edición', 'Estado', 'Origen', 'Fecha de matrícula', 'Fecha de retiro'],
-            'ocupacion' => ['Grupo', 'Módulo', 'Edición', 'Docente', 'Modalidad', 'Inicio', 'Fin', 'Estado', 'Inscritos', 'Cupo mínimo', 'Cupo'],
-            'ediciones' => ['Programa', 'Edición', 'Inicio', 'Fin', 'Estado', 'Grupos', 'Matrículas', 'Retiradas', 'Observación'],
-            'usuarios' => ['Nombre', 'Rol', 'Estado', 'Fecha de registro'],
+            'matriculas' => ['Estudiante', 'Programa', 'Edición', 'Estado', 'Origen', 'Fecha de matrícula', 'Fecha de retiro', 'Módulo', 'Grupo', 'Saldo pendiente (Bs)'],
+            'ocupacion' => ['Grupo', 'Módulo', 'Edición', 'Docente', 'Modalidad', 'Inicio', 'Fin', 'Estado', 'Inscritos', 'Cupo mínimo', 'Cupo', 'Aula', 'Capacidad', 'Horario'],
+            'ediciones' => ['Programa', 'Edición', 'Inicio', 'Fin', 'Estado', 'Grupos', 'Matrículas', 'Retiradas', 'Observación', 'Precio (Bs)'],
+            'usuarios' => ['Nombre', 'Rol', 'Estado', 'Fecha de registro', 'Último acceso'],
         ];
 
         foreach ($esperadas as $slug => $columnas) {
@@ -62,7 +62,7 @@ class ReportesPorFiltrosTest extends TestCase
 
         $respuesta = $this->reporte('matriculas', ['origen' => 'crm', 'estado' => 'retirado']);
 
-        $this->assertSame([['Ana DEMO', '—', 'Sin cohorte', 'Retirado', 'Desde el CRM', '10/03/2026', '—']], $this->filas($respuesta));
+        $this->assertSame([['Ana DEMO', '—', 'Sin cohorte', 'Retirado', 'Desde el CRM', '10/03/2026', '—', '—', '—', '—']], $this->filas($respuesta));
         $respuesta->assertJsonPath('totales', [['etiqueta' => 'Total de matrículas', 'valor' => 1]]);
         $this->assertContains(['etiqueta' => 'Origen', 'valor' => 'Desde el CRM'], $respuesta->json('filtros_aplicados'));
         $this->assertSame(['crm', 'manual'], array_column($respuesta->json('opciones.origenes'), 'value'));
@@ -104,7 +104,7 @@ class ReportesPorFiltrosTest extends TestCase
         $respuesta = $this->actingAs($admin)->getJson('/api/panel/reportes/usuarios?desde=2026-03-01&hasta=2026-03-31');
 
         $this->assertSame(
-            [['Primero DEMO', 'Estudiante', 'Activo', '01/03/2026'], ['Ultimo DEMO', 'Estudiante', 'Activo', '31/03/2026']],
+            [['Primero DEMO', 'Estudiante', 'Activo', '01/03/2026', 'Nunca'], ['Ultimo DEMO', 'Estudiante', 'Activo', '31/03/2026', 'Nunca']],
             $this->filas($respuesta),
         );
         $this->assertContains(['etiqueta' => 'Registrado desde', 'valor' => '01/03/2026'], $respuesta->json('filtros_aplicados'));
@@ -162,7 +162,7 @@ class ReportesPorFiltrosTest extends TestCase
 
         $mas = $this->reporte('ediciones', ['orden' => 'mas']);
         $this->assertSame(
-            ['Posición', 'Programa', 'Edición', 'Inicio', 'Fin', 'Estado', 'Grupos', 'Matrículas', 'Retiradas', 'Observación'],
+            ['Posición', 'Programa', 'Edición', 'Inicio', 'Fin', 'Estado', 'Grupos', 'Matrículas', 'Retiradas', 'Observación', 'Precio (Bs)'],
             $this->columnas($mas),
         );
         $resumen = fn (array $f) => [$f[0], $f[2], $f[7], $f[8], $f[9]];

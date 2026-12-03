@@ -162,6 +162,8 @@ class ReporteMatriculasTest extends TestCase
             ['etiqueta' => 'Origen', 'valor' => 'Todos'],
             ['etiqueta' => 'Fecha de matrícula desde', 'valor' => '01/03/2026'],
             ['etiqueta' => 'Fecha de matrícula hasta', 'valor' => 'Todas'],
+            ['etiqueta' => 'Módulo', 'valor' => 'Todos'],
+            ['etiqueta' => 'Saldo', 'valor' => 'Todos'],
         ], $filtros);
     }
 }

@@ -5,8 +5,11 @@ namespace App\Services;
 use App\Enums\EstadoMatricula;
 use App\Enums\EstadoPlanificacion;
 use App\Enums\Modalidad;
+use App\Models\Aula;
 use App\Models\Cohorte;
 use App\Models\Grupo;
+use App\Models\Modulo;
+use App\Models\User;
 use App\Support\Reporte;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -24,7 +27,7 @@ class ReporteOcupacionService
 
     public const ORDENES = ['mas' => 'Más inscritos', 'menos' => 'Menos inscritos'];
 
-    /** @param array{estado?: string, tipo?: string, modalidad?: string, cohorte_id?: string, desde?: string, hasta?: string, orden?: string} $filtros ya validados */
+    /** @param array{estado?: string, tipo?: string, modalidad?: string, cohorte_id?: string, desde?: string, hasta?: string, orden?: string, docente_id?: string, modulo_id?: string, aula_id?: string} $filtros ya validados */
     public function generar(array $filtros = []): Reporte
     {
         $generadoEn = Reporte::ahora();
@@ -53,6 +56,10 @@ class ReporteOcupacionService
                 (int) $grupo->inscritos,
                 $grupo->cupo_minimo,
                 $indicador,
+                $grupo->aula?->nombre,
+                $grupo->aula?->capacidad,
+                $grupo->horarios->sortBy(fn ($h) => [$h->dia_semana->value, $h->hora_inicio])
+                    ->map(fn ($h) => "{$h->dia_semana->label()} {$h->rango}")->implode(', ') ?: null,
             ];
         }
 
@@ -85,6 +92,9 @@ class ReporteOcupacionService
                     ['titulo' => 'Inscritos', 'tipo' => 'entero'],
                     ['titulo' => 'Cupo mínimo', 'tipo' => 'entero'],
                     ['titulo' => 'Cupo', 'tipo' => 'texto'],
+                    ['titulo' => 'Aula', 'tipo' => 'texto'],
+                    ['titulo' => 'Capacidad', 'tipo' => 'entero'],
+                    ['titulo' => 'Horario', 'tipo' => 'texto'],
                 ],
                 'filas' => $filas,
             ]],
@@ -99,13 +109,16 @@ class ReporteOcupacionService
 
         return Grupo::query()
             // Del docente solo se carga el nombre: el reporte no debe tocar su correo ni su documento.
-            ->with(['modulo:id,nombre', 'cohorte:id,nombre,fecha_inicio,fecha_fin', 'docente:id,nombres,apellidos'])
+            ->with(['modulo:id,nombre', 'cohorte:id,nombre,fecha_inicio,fecha_fin', 'docente:id,nombres,apellidos', 'aula:id,nombre,capacidad', 'horarios'])
             ->withCount(['inscripciones as inscritos' => fn (Builder $inscripciones) => $inscripciones
                 ->whereHas('matricula', fn (Builder $matricula) => $matricula->whereIn('estado', $estadosInscritos))])
             ->when($filtros['estado'] ?? null, fn (Builder $q, string $estado) => $q->where('estado', $estado))
             ->when($filtros['tipo'] ?? null, fn (Builder $q, string $tipo) => $tipo === 'suelto' ? $q->whereNull('cohorte_id') : $q->whereNotNull('cohorte_id'))
             ->when($filtros['modalidad'] ?? null, fn (Builder $q, string $modalidad) => $q->where('modalidad', $modalidad))
             ->when($filtros['cohorte_id'] ?? null, fn (Builder $q, string $cohorte) => $q->where('cohorte_id', $cohorte))
+            ->when($filtros['docente_id'] ?? null, fn (Builder $q, string $id) => $q->where('docente_id', $id))
+            ->when($filtros['modulo_id'] ?? null, fn (Builder $q, string $id) => $q->where('modulo_id', $id))
+            ->when($filtros['aula_id'] ?? null, fn (Builder $q, string $id) => $q->where('aula_id', $id))
             // El período efectivo del grupo se solapa con el rango; ambos extremos incluidos.
             ->queSolapaCon($filtros['desde'] ?? null, $filtros['hasta'] ?? null)
             ->ordenadoPorPeriodo('desc')
@@ -131,6 +144,8 @@ class ReporteOcupacionService
     {
         $fecha = fn (?string $valor) => $valor ? Carbon::createFromFormat('Y-m-d', $valor)->format('d/m/Y') : 'Todos';
 
+        $docente = isset($filtros['docente_id']) ? User::find($filtros['docente_id']) : null;
+
         return [
             ['etiqueta' => 'Estado del grupo', 'valor' => isset($filtros['estado']) ? EstadoPlanificacion::from($filtros['estado'])->label() : 'Todos'],
             ['etiqueta' => 'Tipo', 'valor' => self::TIPOS[$filtros['tipo'] ?? ''] ?? 'Todos'],
@@ -139,6 +154,9 @@ class ReporteOcupacionService
             ['etiqueta' => 'Período desde', 'valor' => $fecha($filtros['desde'] ?? null)],
             ['etiqueta' => 'Período hasta', 'valor' => $fecha($filtros['hasta'] ?? null)],
             ['etiqueta' => 'Orden', 'valor' => self::ORDENES[$filtros['orden'] ?? ''] ?? 'Fecha'],
+            ['etiqueta' => 'Docente', 'valor' => $docente ? trim("{$docente->nombres} {$docente->apellidos}") : 'Todos'],
+            ['etiqueta' => 'Módulo', 'valor' => isset($filtros['modulo_id']) ? Modulo::find($filtros['modulo_id'])?->nombre ?? 'Todos' : 'Todos'],
+            ['etiqueta' => 'Aula', 'valor' => isset($filtros['aula_id']) ? Aula::find($filtros['aula_id'])?->nombre ?? 'Todas' : 'Todas'],
         ];
     }
 }

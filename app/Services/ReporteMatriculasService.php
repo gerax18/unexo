@@ -6,6 +6,7 @@ use App\Enums\EstadoMatricula;
 use App\Enums\OrigenMatricula;
 use App\Models\Cohorte;
 use App\Models\Matricula;
+use App\Models\Modulo;
 use App\Models\Programa;
 use App\Models\User;
 use App\Support\Reporte;
@@ -15,7 +16,12 @@ use Illuminate\Support\Collection;
 /** Reporte de solo lectura: lista de matrículas según los filtros, sin datos de contacto (024 RF-07). */
 class ReporteMatriculasService
 {
-    /** @param array{desde?: string, hasta?: string, programa_id?: string, cohorte_id?: string, estado?: string, origen?: string} $filtros ya validados */
+    public const SALDOS = ['con' => 'Con saldo pendiente', 'al_dia' => 'Al día'];
+
+    /** Estados de un pago que todavía se debe (los mismos de PagoService::saldoPendiente). */
+    private const POR_PAGAR = ['pendiente', 'requiere_accion', 'procesando'];
+
+    /** @param array{desde?: string, hasta?: string, programa_id?: string, cohorte_id?: string, estado?: string, origen?: string, modulo_id?: string, saldo?: string} $filtros ya validados */
     public function generar(array $filtros = []): Reporte
     {
         $generadoEn = Reporte::ahora();
@@ -39,7 +45,15 @@ class ReporteMatriculasService
         $estudiante = fn (string $columna) => User::select($columna)->whereColumn('users.id', 'matriculas.estudiante_id');
 
         return Matricula::query()
-            ->with(['estudiante:id,nombres,apellidos', 'cohorte:id,programa_id,nombre', 'cohorte.programa:id,nombre'])
+            ->with(['estudiante:id,nombres,apellidos', 'cohorte:id,programa_id,nombre', 'cohorte.programa:id,nombre',
+                'inscripciones.grupo:id,nombre,modulo_id', 'inscripciones.grupo.modulo:id,nombre'])
+            ->withCount('transacciones')
+            ->withSum(['transacciones as saldo' => fn ($q) => $q->whereIn('estado', self::POR_PAGAR)], 'monto')
+            ->when($filtros['modulo_id'] ?? null, fn ($q, $id) => $q->whereHas('inscripciones.grupo', fn ($g) => $g->where('modulo_id', $id)))
+            // "Al día" es quien tiene pagos registrados y ninguno por pagar.
+            ->when($filtros['saldo'] ?? null, fn ($q, $saldo) => $saldo === 'con'
+                ? $q->whereHas('transacciones', fn ($t) => $t->whereIn('estado', self::POR_PAGAR))
+                : $q->whereHas('transacciones')->whereDoesntHave('transacciones', fn ($t) => $t->whereIn('estado', self::POR_PAGAR)))
             ->when($filtros['desde'] ?? null, fn ($q, $desde) => $q->whereDate('fecha_matricula', '>=', $desde))
             ->when($filtros['hasta'] ?? null, fn ($q, $hasta) => $q->whereDate('fecha_matricula', '<=', $hasta))
             ->when($filtros['cohorte_id'] ?? null, fn ($q, $id) => $q->where('cohorte_id', $id))
@@ -65,6 +79,9 @@ class ReporteMatriculasService
                 ['titulo' => 'Origen', 'tipo' => 'texto'],
                 ['titulo' => 'Fecha de matrícula', 'tipo' => 'fecha'],
                 ['titulo' => 'Fecha de retiro', 'tipo' => 'fecha'],
+                ['titulo' => 'Módulo', 'tipo' => 'texto'],
+                ['titulo' => 'Grupo', 'tipo' => 'texto'],
+                ['titulo' => 'Saldo pendiente (Bs)', 'tipo' => 'monto'],
             ],
             'filas' => $matriculas->map(fn (Matricula $matricula) => [
                 trim("{$matricula->estudiante->nombres} {$matricula->estudiante->apellidos}"),
@@ -74,8 +91,20 @@ class ReporteMatriculasService
                 $matricula->origen->label(),
                 $matricula->fecha_matricula,
                 $matricula->fecha_retiro,
+                // Módulo y grupo van en el mismo orden para que se correspondan.
+                $this->unir($matricula, fn ($grupo) => $grupo->modulo?->nombre),
+                $this->unir($matricula, fn ($grupo) => $grupo->nombre),
+                $matricula->transacciones_count ? round((float) $matricula->saldo, 2) : null,
             ])->all(),
         ];
+    }
+
+    private function unir(Matricula $matricula, callable $dato): ?string
+    {
+        $grupos = $matricula->inscripciones->pluck('grupo')->filter()
+            ->sortBy(fn ($grupo) => [$grupo->modulo?->nombre, $grupo->nombre]);
+
+        return $grupos->map($dato)->implode(', ') ?: null;
     }
 
     private function describirFiltros(array $filtros): array
@@ -89,6 +118,8 @@ class ReporteMatriculasService
             ['etiqueta' => 'Origen', 'valor' => OrigenMatricula::tryFrom($filtros['origen'] ?? '')?->label() ?? 'Todos'],
             ['etiqueta' => 'Fecha de matrícula desde', 'valor' => $fecha($filtros['desde'] ?? null)],
             ['etiqueta' => 'Fecha de matrícula hasta', 'valor' => $fecha($filtros['hasta'] ?? null)],
+            ['etiqueta' => 'Módulo', 'valor' => isset($filtros['modulo_id']) ? Modulo::find($filtros['modulo_id'])?->nombre ?? 'Todos' : 'Todos'],
+            ['etiqueta' => 'Saldo', 'valor' => self::SALDOS[$filtros['saldo'] ?? ''] ?? 'Todos'],
         ];
     }
 }

@@ -90,8 +90,13 @@ class ReporteExcelService
             return Cell::fromValue(null);
         }
 
+        if ($tipo === 'fecha' && $valor === 'Nunca') {
+            return Cell::fromValue($valor);
+        }
+
         return match ($tipo) {
             'entero' => Cell::fromValue((int) $valor, $entero),
+            'monto' => Cell::fromValue((float) $valor, (new Style)->setFormat('#,##0.00')),
             'porcentaje' => Cell::fromValue((float) $valor, $porcentaje),
             'fecha' => Cell::fromValue($valor instanceof DateTimeInterface ? $valor : new \DateTimeImmutable((string) $valor), $fecha),
             default => Cell::fromValue((string) $valor),
