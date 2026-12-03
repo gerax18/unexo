@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\OrdenLista;
 use App\Models\ClienteCrm;
 use App\Support\ConsultaTexto;
 use App\Support\TamanoPagina;
@@ -28,16 +29,16 @@ class ClienteCrmService
         $estado = (string) ($filtros['estado'] ?? '');
         $busqueda = trim((string) ($filtros['q'] ?? ''));
 
-        return ClienteCrm::with('estudiante')
+        $consulta = ClienteCrm::with('estudiante')
             ->when($estado !== '', fn ($q) => $q->where('estado', $estado))
             ->when($busqueda !== '', fn ($q) => $q->where(function ($c) use ($busqueda) {
                 ConsultaTexto::dondeContiene($c, 'nombres', $busqueda);
                 ConsultaTexto::dondeContiene($c, 'apellidos', $busqueda, true);
                 ConsultaTexto::dondeContiene($c, 'email', $busqueda, true);
                 ConsultaTexto::dondeContiene($c, 'id_externo_crm', $busqueda, true);
-            }))
-            ->orderByDesc('fecha_registro')
-            ->orderBy('nombres')
+            }));
+
+        return OrdenLista::aplicar($consulta, ['apellidos', 'nombres'], 'fecha_registro')
             ->paginate(TamanoPagina::elegido());
     }
 

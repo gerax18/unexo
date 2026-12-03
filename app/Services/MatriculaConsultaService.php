@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\User;
+use App\Support\OrdenLista;
 use App\Support\TamanoPagina;
 use App\Enums\EstadoMatricula;
 use App\Models\CompraCrm;
@@ -24,7 +26,7 @@ class MatriculaConsultaService
         $origen = $filtros['origen'] ?? null;
         $busqueda = trim((string) ($filtros['q'] ?? ''));
 
-        return Matricula::with(['estudiante', 'cohorte.programa'])
+        $consulta = Matricula::with(['estudiante', 'cohorte.programa'])
             ->withCount('inscripciones')
             ->when($estado, fn ($q, $e) => $q->where('estado', $e->value))
             ->when(in_array($origen, ['manual', 'crm'], true), fn ($q) => $q->where('origen', $origen))
@@ -32,8 +34,11 @@ class MatriculaConsultaService
                 ConsultaTexto::dondeContiene($u, 'nombres', $busqueda);
                 ConsultaTexto::dondeContiene($u, 'apellidos', $busqueda, true);
                 ConsultaTexto::dondeContiene($u, 'email', $busqueda, true);
-            }))
-            ->orderByDesc('fecha_matricula')
+            }));
+
+        $estudiante = fn (string $columna) => User::select($columna)->whereColumn('users.id', 'matriculas.estudiante_id');
+
+        return OrdenLista::aplicar($consulta, [$estudiante('apellidos'), $estudiante('nombres')])
             ->paginate(TamanoPagina::elegido());
     }
 

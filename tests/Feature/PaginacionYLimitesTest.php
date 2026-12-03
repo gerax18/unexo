@@ -26,15 +26,15 @@ class PaginacionYLimitesTest extends TestCase
 
         $this->actingAs($admin)->getJson('/api/panel/catalogo/programas')
             ->assertOk()
-            ->assertJsonCount(10, 'data')
+            ->assertJsonCount(5, 'data')
             ->assertJsonPath('meta.total', 12)
             ->assertJsonPath('meta.current_page', 1)
-            ->assertJsonPath('meta.last_page', 2);
+            ->assertJsonPath('meta.last_page', 3);
 
-        $this->actingAs($admin)->getJson('/api/panel/catalogo/programas?page=2')
+        $this->actingAs($admin)->getJson('/api/panel/catalogo/programas?page=3')
             ->assertOk()
             ->assertJsonCount(2, 'data')
-            ->assertJsonPath('meta.current_page', 2);
+            ->assertJsonPath('meta.current_page', 3);
     }
 
     public function test_el_cambio_de_pagina_conserva_la_busqueda(): void
