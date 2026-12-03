@@ -7,8 +7,8 @@ S1 `specs/023-listas-y-selectores/spec.md`, aprobada el 2026-12-03.
 ## Tasks
 - T1 RF-05, RF-12, RF-04 (servidor): 5 por página y orden · inline · hecho (RED: OrdenListasTest 3 fallas; GREEN)
 - T2 RF-01..03, RF-13: filtros segmentados y control de orden · inline · hecho (navegador: Grupos, Programas)
-- T3 RF-06: ir arriba / ir abajo · inline · pendiente
-- T4 RF-07, RF-08: certificado fuera del formulario · inline · pendiente
+- T3 RF-06: ir arriba / ir abajo · inline · hecho
+- T4 RF-07, RF-08: certificado fuera del formulario · inline · hecho
 - T5 RF-09..11: selectores con buscador · inline · pendiente
 - T6 verificación · pendiente
 

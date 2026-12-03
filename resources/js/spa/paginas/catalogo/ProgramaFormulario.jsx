@@ -17,7 +17,6 @@ const VACIO = {
     estado_comercial: 'borrador',
     precio: '',
     requisitos_ingreso: '',
-    certificado_otorga: '',
 };
 
 export default function ProgramaFormulario() {
@@ -29,7 +28,7 @@ export default function ProgramaFormulario() {
     const [datos, setDatos] = useState(VACIO);
     const [portadaActual, setPortadaActual] = useState(null);
     const [archivoPortada, setArchivoPortada] = useState(null);
-    const [opciones, setOpciones] = useState({ estados: [], certificados: [], limites: {} });
+    const [opciones, setOpciones] = useState({ estados: [], limites: {} });
     const [errores, setErrores] = useState({});
     const [aviso, setAviso] = useState(null);
     useEnfocarError(errores, setAviso);
@@ -173,24 +172,6 @@ export default function ProgramaFormulario() {
                                     value={datos.nombre}
                                     onChange={cambiar('nombre')}
                                 />
-                            )}
-                        </Campo>
-
-                        <Campo id="certificado_otorga" etiqueta="Certificado que otorga" error={errores.certificado_otorga} esSelect>
-                            {(p) => (
-                                <select
-                                    {...p}
-                                    className={claseControl}
-                                    value={datos.certificado_otorga}
-                                    onChange={cambiar('certificado_otorga')}
-                                >
-                                    <option value="">— No definido —</option>
-                                    {opciones.certificados.map((c) => (
-                                        <option key={c.valor} value={c.valor}>
-                                            {c.etiqueta}
-                                        </option>
-                                    ))}
-                                </select>
                             )}
                         </Campo>
                     </div>
