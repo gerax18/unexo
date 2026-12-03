@@ -8,6 +8,7 @@ import Icono from '../../componentes/Icono';
 import SelectorHorarios from '../../componentes/SelectorHorarios';
 import { useToast } from '../../componentes/ToastContext';
 import { agregarBloque } from '../../lib/horarios';
+import SelectorBuscable from '../../componentes/SelectorBuscable';
 
 const VACIO = {
     cohorte_id: '',
@@ -109,6 +110,20 @@ export default function GrupoFormulario() {
             return next;
         });
     };
+
+    // Lo hallado al buscar se suma a las opciones: otros datos de la pantalla salen de ellas.
+    function elegirDe(lista, campo, id, item) {
+        if (item) {
+            setOpciones((o) => (o[lista].some((x) => x.id === item.id) ? o : { ...o, [lista]: [...o[lista], item] }));
+        }
+        setDatos((prev) => {
+            const next = { ...prev, [campo]: id };
+            if (campo === 'cohorte_id' && item?.modulo_ids?.length && !item.modulo_ids.includes(prev.modulo_id)) {
+                next.modulo_id = '';
+            }
+            return next;
+        });
+    }
 
     function cambiarHorario(indice, campo, valor) {
         setDatos((p) => ({
@@ -231,62 +246,56 @@ export default function GrupoFormulario() {
                     )}
 
                     <div className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-                        <Campo id="modulo_id" etiqueta="Módulo" error={errores.modulo_id} requerido esSelect>
+                        <Campo id="modulo_id" valor={datos.modulo_id} etiqueta="Módulo" error={errores.modulo_id} requerido esSelect>
                             {(p) => (
-                                <select
+                                <SelectorBuscable
                                     {...p}
-                                    className={claseControl}
+                                    tipo="modulos"
+                                    filtros={datos.cohorte_id ? { cohorte_id: datos.cohorte_id } : {}}
                                     disabled={editando}
-                                    value={datos.modulo_id}
-                                    onChange={cambiar('modulo_id')}
-                                >
-                                    <option value="">Selecciona un módulo</option>
-                                    {modulosDisponibles.map((m) => (
-                                        <option key={m.id} value={m.id}>
-                                            {m.codigo} · {m.nombre}
-                                        </option>
-                                    ))}
-                                </select>
+                                    valor={datos.modulo_id}
+                                    opciones={modulosDisponibles}
+                                    texto={(m) => `${m.codigo} · ${m.nombre}`}
+                                    placeholder="Selecciona un módulo"
+                                    onElegir={(id, modulo) => elegirDe('modulos', 'modulo_id', id, modulo)}
+                                />
                             )}
                         </Campo>
 
                         <Campo
-                            id="cohorte_id"
+                            id="cohorte_id" valor={datos.cohorte_id}
                             etiqueta="Edición"
                             error={errores.cohorte_id}
                             esSelect
                             ayuda="Déjalo vacío para crear un grupo suelto."
                         >
                             {(p) => (
-                                <select
+                                <SelectorBuscable
                                     {...p}
-                                    className={claseControl}
+                                    tipo="cohortes"
                                     disabled={editando}
-                                    value={datos.cohorte_id}
-                                    onChange={cambiar('cohorte_id')}
-                                >
-                                    <option value="">Grupo suelto (sin edición)</option>
-                                    {opciones.cohortes.map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.programa ? `${c.programa} · ${c.nombre}` : c.nombre}
-                                        </option>
-                                    ))}
-                                </select>
+                                    valor={datos.cohorte_id}
+                                    opciones={opciones.cohortes}
+                                    texto={(c) => (c.programa ? `${c.programa} · ${c.nombre}` : c.nombre)}
+                                    vacio="Grupo suelto (sin edición)"
+                                    onElegir={(id, cohorte) => elegirDe('cohortes', 'cohorte_id', id, cohorte)}
+                                />
                             )}
                         </Campo>
                     </div>
 
                     <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-(--color-borde) pt-4 sm:grid-cols-2">
-                        <Campo id="docente_id" etiqueta="Docente" error={errores.docente_id} requerido esSelect>
+                        <Campo id="docente_id" valor={datos.docente_id} etiqueta="Docente" error={errores.docente_id} requerido esSelect>
                             {(p) => (
-                                <select {...p} className={claseControl} value={datos.docente_id} onChange={cambiar('docente_id')}>
-                                    <option value="">Selecciona un docente</option>
-                                    {opciones.docentes.map((d) => (
-                                        <option key={d.id} value={d.id}>
-                                            {d.nombre} ({d.grupos_activos_count ?? 0} activos)
-                                        </option>
-                                    ))}
-                                </select>
+                                <SelectorBuscable
+                                    {...p}
+                                    tipo="docentes"
+                                    valor={datos.docente_id}
+                                    opciones={opciones.docentes}
+                                    texto={(d) => `${d.nombre} (${d.grupos_activos_count ?? 0} activos)`}
+                                    placeholder="Selecciona un docente"
+                                    onElegir={(id, docente) => elegirDe('docentes', 'docente_id', id, docente)}
+                                />
                             )}
                         </Campo>
 
@@ -334,21 +343,22 @@ export default function GrupoFormulario() {
                         <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-(--color-borde) pt-4 sm:grid-cols-2">
                             {necesitaAula && (
                                 <Campo
-                                    id="aula_id"
+                                    id="aula_id" valor={datos.aula_id}
                                     etiqueta="Aula física"
                                     error={errores.aula_id}
                                     requerido={datos.modalidad === 'presencial'}
                                     esSelect
                                 >
                                     {(p) => (
-                                        <select {...p} className={claseControl} value={datos.aula_id} onChange={cambiar('aula_id')}>
-                                            <option value="">Selecciona un aula</option>
-                                            {opciones.aulas.map((a) => (
-                                                <option key={a.id} value={a.id}>
-                                                    {a.nombre} (capacidad {a.capacidad})
-                                                </option>
-                                            ))}
-                                        </select>
+                                        <SelectorBuscable
+                                            {...p}
+                                            tipo="aulas"
+                                            valor={datos.aula_id}
+                                            opciones={opciones.aulas}
+                                            texto={(a) => `${a.nombre} (capacidad ${a.capacidad})`}
+                                            placeholder="Selecciona un aula"
+                                            onElegir={(id, aula) => elegirDe('aulas', 'aula_id', id, aula)}
+                                        />
                                     )}
                                 </Campo>
                             )}

@@ -6,6 +6,7 @@ import Cargador from '../../componentes/Cargador';
 import Icono from '../../componentes/Icono';
 import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
+import SelectorBuscable from '../../componentes/SelectorBuscable';
 
 export default function ProgramaDetalle() {
     const { id } = useParams();
@@ -224,19 +225,16 @@ export default function ProgramaDetalle() {
                     <>
                         <div className="flex flex-col gap-3 sm:flex-row">
                             <div className="campo-caja max-w-lg flex-1">
-                                <select
+                                <SelectorBuscable
+                                    tipo="modulos"
+                                    filtros={{ sin_programa: id }}
                                     aria-label="Módulo a agregar"
-                                    className="campo-control"
-                                    value={aAgregar}
-                                    onChange={(e) => setAAgregar(e.target.value)}
-                                >
-                                    <option value="">Elige un módulo para agregar…</option>
-                                    {opciones.modulos_disponibles.map((m) => (
-                                        <option key={m.id} value={m.id}>
-                                            {m.codigo} • {m.nombre}
-                                        </option>
-                                    ))}
-                                </select>
+                                    valor={aAgregar}
+                                    opciones={opciones.modulos_disponibles}
+                                    texto={(m) => `${m.codigo} • ${m.nombre}`}
+                                    placeholder="Elige un módulo para agregar…"
+                                    onElegir={(valor) => setAAgregar(valor)}
+                                />
                                 <Icono nombre="chevron" className="campo-flecha" />
                             </div>
                             <button
@@ -264,7 +262,7 @@ export default function ProgramaDetalle() {
                         {opciones.modulos_disponibles_total > limiteSelect && (
                             <p className="mt-2 text-xs text-(--color-aviso)">
                                 Se muestran los primeros {opciones.modulos_disponibles.length} de{' '}
-                                {opciones.modulos_disponibles_total} módulos disponibles.
+                                {opciones.modulos_disponibles_total} módulos disponibles. Escribe para buscar los demás.
                             </p>
                         )}
                     </>

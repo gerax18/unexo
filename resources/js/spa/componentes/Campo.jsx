@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { avisoDeControl, FALTA_DATO } from '../validacionCampo';
 import Icono from './Icono';
 
@@ -26,6 +26,11 @@ export default function Campo({
     const idAyuda = ayuda ? `${id}-ayuda` : undefined;
     const idRegla = minimo !== null ? `${id}-regla` : undefined;
     const descrito = [idAyuda, idRegla, idError].filter(Boolean).join(' ') || undefined;
+
+    // Elegir en un selector con buscador no dispara "change": se avisa por `valor`.
+    useEffect(() => {
+        if (minimo === null && valor) setAviso(null);
+    }, [valor, minimo]);
 
     function revisar(control) {
         if (!control.matches('input, select, textarea')) return null;

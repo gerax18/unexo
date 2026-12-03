@@ -10,6 +10,7 @@ import Insignia, { tonoEstado } from '../../componentes/Insignia';
 import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
 import { formatoFecha, semanasEntre } from '../../lib/fechas';
+import SelectorBuscable from '../../componentes/SelectorBuscable';
 
 const VACIO = { programa_id: '', nombre: '', fecha_inicio: '', fecha_fin: '', estado: 'programado' };
 
@@ -167,22 +168,18 @@ export default function EdicionDetalle() {
                             </div>
                         )}
 
-                        <Campo id="programa_id" etiqueta="Programa" error={errores.programa_id} requerido esSelect>
+                        <Campo id="programa_id" valor={datos.programa_id} etiqueta="Programa" error={errores.programa_id} requerido esSelect>
                             {(p) => (
-                                <select
+                                <SelectorBuscable
                                     {...p}
-                                    className={claseControl}
+                                    tipo="programas"
                                     disabled={editando}
-                                    value={datos.programa_id}
-                                    onChange={cambiar('programa_id')}
-                                >
-                                    <option value="">Selecciona un programa</option>
-                                    {opciones.programas.map((pr) => (
-                                        <option key={pr.id} value={pr.id}>
-                                            {pr.nombre} (v{pr.version})
-                                        </option>
-                                    ))}
-                                </select>
+                                    valor={datos.programa_id}
+                                    opciones={opciones.programas}
+                                    texto={(pr) => `${pr.nombre}${pr.version ? ` (v${pr.version})` : ''}`}
+                                    placeholder="Selecciona un programa"
+                                    onElegir={(id) => cambiar('programa_id')({ target: { value: id } })}
+                                />
                             )}
                         </Campo>
 
@@ -421,18 +418,16 @@ export default function EdicionDetalle() {
                     <div className="mt-4 flex flex-wrap items-end gap-3">
                         <label className="text-xs font-medium">
                             <span className="mb-1 block text-(--color-texto-suave)">Aplicar un docente a todos</span>
-                            <select
+                            <SelectorBuscable
+                                tipo="docentes"
+                                aria-label="Aplicar un docente a todos"
                                 className={`${claseControl} min-h-9! text-xs`}
-                                value=""
-                                onChange={(e) => aplicarATodos(e.target.value)}
-                            >
-                                <option value="">Elige un docente</option>
-                                {opciones.docentes.map((d) => (
-                                    <option key={d.id} value={d.id}>
-                                        {d.nombre} ({d.grupos_activos_count ?? 0})
-                                    </option>
-                                ))}
-                            </select>
+                                valor=""
+                                opciones={opciones.docentes}
+                                texto={(d) => `${d.nombre} (${d.grupos_activos_count ?? 0})`}
+                                placeholder="Elige un docente"
+                                onElegir={(id) => aplicarATodos(id)}
+                            />
                         </label>
 
                         <label className="text-xs font-medium">
@@ -461,21 +456,18 @@ export default function EdicionDetalle() {
                                     <span className="font-mono text-xs text-(--color-texto-suave)">{pend.codigo}</span>{' '}
                                     {pend.nombre}
                                 </label>
-                                <select
+                                <SelectorBuscable
                                     id={`docente-${pend.id}`}
+                                    tipo="docentes"
                                     className={`${claseControl} min-h-9! w-64! text-xs`}
-                                    value={apertura.docentes[pend.id] ?? ''}
-                                    onChange={(e) =>
-                                        setApertura((a) => ({ ...a, docentes: { ...a.docentes, [pend.id]: e.target.value } }))
+                                    valor={apertura.docentes[pend.id] ?? ''}
+                                    opciones={opciones.docentes}
+                                    texto={(d) => `${d.nombre} (${d.grupos_activos_count ?? 0})`}
+                                    placeholder="Elige un docente"
+                                    onElegir={(id) =>
+                                        setApertura((a) => ({ ...a, docentes: { ...a.docentes, [pend.id]: id } }))
                                     }
-                                >
-                                    <option value="">Elige un docente</option>
-                                    {opciones.docentes.map((d) => (
-                                        <option key={d.id} value={d.id}>
-                                            {d.nombre} ({d.grupos_activos_count ?? 0})
-                                        </option>
-                                    ))}
-                                </select>
+                                />
                             </li>
                         ))}
                     </ul>

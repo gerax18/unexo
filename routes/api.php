@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\Panel\OpcionesApiController;
+use App\Services\OpcionesService;
 use App\Http\Controllers\Api\ClienteCrmController;
 use App\Http\Controllers\Api\CrmCatalogoApiController;
 use App\Http\Controllers\Api\EstudianteConvertidoController;
@@ -75,6 +77,7 @@ Route::prefix('panel')->middleware('web')->group(function () {
         Route::middleware('rol:administrador')->group(function () {
             Route::get('salud', SaludApiController::class);
             Route::get('catalogo/opciones', [CatalogoApiController::class, 'opciones']);
+            Route::get('opciones/{tipo}', OpcionesApiController::class)->whereIn('tipo', OpcionesService::TIPOS);
             Route::post('catalogo/programas', [CatalogoApiController::class, 'guardarPrograma']);
             Route::put('catalogo/programas/{programa}', [CatalogoApiController::class, 'actualizarPrograma'])->whereUuid('programa');
             Route::post('catalogo/programas/{programa}/modulos', [CatalogoApiController::class, 'agregarModulo'])->whereUuid('programa');

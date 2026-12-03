@@ -14,7 +14,8 @@ export function avisoDeControl(control, requerido = false) {
     const vacio = type === 'password' ? value === '' : value.trim() === '';
     if (vacio) {
         if (!requerido && !control.required) return null;
-        return control.tagName === 'SELECT' ? FALTA_OPCION : FALTA_DATO;
+        const esLista = control.tagName === 'SELECT' || control.getAttribute?.('role') === 'combobox';
+        return esLista ? FALTA_OPCION : FALTA_DATO;
     }
 
     if (type === 'email' && !CORREO.test(value.trim())) {

@@ -6,6 +6,7 @@ import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import { useToast } from '../../componentes/ToastContext';
+import SelectorBuscable from '../../componentes/SelectorBuscable';
 
 export default function MatriculaNueva() {
     const navegar = useNavigate();
@@ -86,21 +87,17 @@ export default function MatriculaNueva() {
             <div className="superficie max-w-3xl overflow-hidden rounded-xl shadow-sm">
                 <form onSubmit={enviar} noValidate className="p-6 sm:p-8">
                     <div className="mb-6 border-b border-(--color-borde) pb-6">
-                        <Campo id="estudiante_id" etiqueta="Estudiante" error={errores.estudiante_id} requerido esSelect>
+                        <Campo id="estudiante_id" valor={datos.estudiante_id} etiqueta="Estudiante" error={errores.estudiante_id} requerido esSelect>
                             {(p) => (
-                                <select
+                                <SelectorBuscable
                                     {...p}
-                                    className={claseControl}
-                                    value={datos.estudiante_id}
-                                    onChange={cambiar('estudiante_id')}
-                                >
-                                    <option value="">Selecciona un estudiante</option>
-                                    {opciones.estudiantes.map((e) => (
-                                        <option key={e.id} value={e.id}>
-                                            {e.nombre} ({e.email})
-                                        </option>
-                                    ))}
-                                </select>
+                                    tipo="estudiantes"
+                                    valor={datos.estudiante_id}
+                                    opciones={opciones.estudiantes}
+                                    texto={(e) => `${e.nombre} (${e.email})`}
+                                    placeholder="Selecciona un estudiante"
+                                    onElegir={(id) => cambiar('estudiante_id')({ target: { value: id } })}
+                                />
                             )}
                         </Campo>
                     </div>
@@ -124,22 +121,17 @@ export default function MatriculaNueva() {
                                     </Link>
                                 </div>
                             ) : (
-                                <Campo id="cohorte_id" etiqueta="Edición" error={errores.cohorte_id} requerido esSelect>
+                                <Campo id="cohorte_id" valor={datos.cohorte_id} etiqueta="Edición" error={errores.cohorte_id} requerido esSelect>
                                     {(p) => (
-                                        <select
+                                        <SelectorBuscable
                                             {...p}
-                                            className={claseControl}
-                                            value={datos.cohorte_id}
-                                            onChange={cambiar('cohorte_id')}
-                                        >
-                                            <option value="">Selecciona una edición</option>
-                                            {opciones.cohortes.map((c) => (
-                                                <option key={c.id} value={c.id}>
-                                                    {c.programa ? `${c.programa} — ` : ''}
-                                                    {c.nombre} ({c.grupos} grupos)
-                                                </option>
-                                            ))}
-                                        </select>
+                                            tipo="cohortes"
+                                            valor={datos.cohorte_id}
+                                            opciones={opciones.cohortes}
+                                            texto={(c) => `${c.programa ? `${c.programa} — ` : ''}${c.nombre} (${c.grupos} grupos)`}
+                                            placeholder="Selecciona una edición"
+                                            onElegir={(id) => cambiar('cohorte_id')({ target: { value: id } })}
+                                        />
                                     )}
                                 </Campo>
                             )
@@ -151,22 +143,17 @@ export default function MatriculaNueva() {
                                 </Link>
                             </div>
                         ) : (
-                            <Campo id="grupo_id" etiqueta="Grupo suelto" error={errores.grupo_id} requerido esSelect>
+                            <Campo id="grupo_id" valor={datos.grupo_id} etiqueta="Grupo suelto" error={errores.grupo_id} requerido esSelect>
                                 {(p) => (
-                                    <select
+                                    <SelectorBuscable
                                         {...p}
-                                        className={claseControl}
-                                        value={datos.grupo_id}
-                                        onChange={cambiar('grupo_id')}
-                                    >
-                                        <option value="">Selecciona un grupo</option>
-                                        {opciones.grupos_sueltos.map((g) => (
-                                            <option key={g.id} value={g.id}>
-                                                {g.modulo ? `${g.modulo} — ` : ''}
-                                                {g.nombre}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        tipo="grupos_sueltos"
+                                        valor={datos.grupo_id}
+                                        opciones={opciones.grupos_sueltos}
+                                        texto={(g) => `${g.modulo ? `${g.modulo} — ` : ''}${g.nombre}`}
+                                        placeholder="Selecciona un grupo"
+                                        onElegir={(id) => cambiar('grupo_id')({ target: { value: id } })}
+                                    />
                                 )}
                             </Campo>
                         )}
