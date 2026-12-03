@@ -147,7 +147,9 @@ export default function Perfil() {
                                 error={errores.password}
                                 icono="candado"
                                 esPassword
-                                ayuda="Mínimo 8 caracteres. Déjala en blanco para conservar la actual."
+                                ayuda="Déjala en blanco para conservar la actual."
+                                minimo={8}
+                                valor={password}
                             >
                                 {(p) => (
                                     <input

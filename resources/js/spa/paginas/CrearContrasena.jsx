@@ -42,8 +42,17 @@ export default function CrearContrasena() {
         }
     }
 
-    const campo = (id, etiqueta, ayuda) => (
-        <Campo id={id} etiqueta={etiqueta} ayuda={ayuda} error={errores[id]} icono="candado" esPassword requerido>
+    const campo = (id, etiqueta, minimo = null) => (
+        <Campo
+            id={id}
+            etiqueta={etiqueta}
+            minimo={minimo}
+            valor={datos[id]}
+            error={errores[id]}
+            icono="candado"
+            esPassword
+            requerido
+        >
             {(props) => (
                 <input {...props} autoComplete="new-password" className={claseControl} value={datos[id]} onChange={cambiar(id)} />
             )}
@@ -75,7 +84,7 @@ export default function CrearContrasena() {
                             </p>
                         )}
                         <form onSubmit={enviar} noValidate className="space-y-2">
-                            {campo('password', 'Contraseña nueva', 'Mínimo 8 caracteres.')}
+                            {campo('password', 'Contraseña nueva', 8)}
                             {campo('password_confirmation', 'Repite la contraseña')}
                             <button type="submit" disabled={enviando} className="btn btn-primario w-full">
                                 <Icono nombre="guardar" />

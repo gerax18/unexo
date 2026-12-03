@@ -256,6 +256,11 @@ export default function ProgramaDetalle() {
                                 Agregar al final
                             </button>
                         </div>
+                        {!aAgregar && (
+                            <p className="mt-2 text-xs text-(--color-texto-suave)">
+                                Elige un módulo para activar el botón.
+                            </p>
+                        )}
                         {opciones.modulos_disponibles_total > limiteSelect && (
                             <p className="mt-2 text-xs text-(--color-aviso)">
                                 Se muestran los primeros {opciones.modulos_disponibles.length} de{' '}

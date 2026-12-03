@@ -203,8 +203,10 @@ export default function UsuarioFormulario() {
                                         ? 'Déjala vacía para no cambiarla.'
                                         : datos.rol === 'estudiante'
                                           ? 'Puedes dejarla vacía: recibirá por correo un enlace para crearla.'
-                                          : 'Mínimo 8 caracteres.'
+                                          : undefined
                                 }
+                                minimo={8}
+                                valor={datos.password}
                             >
                                 {(props) => (
                                     <input

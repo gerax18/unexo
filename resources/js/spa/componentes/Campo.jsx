@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { avisoDeControl, FALTA_DATO } from '../validacionCampo';
 import Icono from './Icono';
 
 export default function Campo({
@@ -13,14 +14,39 @@ export default function Campo({
     esPassword = false,
     conteo = null,
     maximo = null,
+    minimo = null,
+    valor = '',
 }) {
     const [verClave, setVerClave] = useState(false);
-    const idError = error ? `${id}-error` : undefined;
+    const [aviso, setAviso] = useState(null);
+    const cumpleMinimo = minimo !== null && valor.length >= minimo;
+    // El error del servidor manda; un "falta el dato" deja de valer si el campo pasa a opcional.
+    const mensaje = error || (aviso === FALTA_DATO && !requerido ? null : aviso);
+    const idError = mensaje ? `${id}-error` : undefined;
     const idAyuda = ayuda ? `${id}-ayuda` : undefined;
-    const descrito = [idAyuda, idError].filter(Boolean).join(' ') || undefined;
+    const idRegla = minimo !== null ? `${id}-regla` : undefined;
+    const descrito = [idAyuda, idRegla, idError].filter(Boolean).join(' ') || undefined;
+
+    function revisar(control) {
+        if (!control.matches('input, select, textarea')) return null;
+        if (minimo !== null && control.value && control.value.length < minimo) {
+            return `Faltan caracteres: usa al menos ${minimo}.`;
+        }
+        return avisoDeControl(control, requerido);
+    }
+
+    function alSalir(e) {
+        // Pasar al botón de mostrar contraseña no es abandonar el campo.
+        if (e.currentTarget.contains(e.relatedTarget)) return;
+        if (e.target.matches('input, select, textarea')) setAviso(revisar(e.target));
+    }
+
+    function alCambiar(e) {
+        if (aviso) setAviso(revisar(e.target));
+    }
 
     return (
-        <div className="campo">
+        <div className="campo" onBlur={alSalir} onChange={alCambiar}>
             <label htmlFor={id} className="campo-etiqueta">
                 <span>{etiqueta}</span>
                 {requerido && (
@@ -38,7 +64,7 @@ export default function Campo({
                     id,
                     type: esPassword ? (verClave ? 'text' : 'password') : undefined,
                     'aria-describedby': descrito,
-                    'aria-invalid': error ? true : undefined,
+                    'aria-invalid': mensaje ? true : undefined,
                 })}
 
                 {esSelect && <Icono nombre="chevron" className="campo-flecha" />}
@@ -67,12 +93,26 @@ export default function Campo({
                 </p>
             )}
 
-            {error && (
-                <p id={idError} className="campo-error">
-                    <Icono nombre="alerta" className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{error}</span>
+            {minimo !== null && (
+                <p
+                    id={idRegla}
+                    className={`mt-1 flex items-center gap-1 text-xs ${cumpleMinimo ? 'text-(--color-exito)' : 'text-(--color-texto-suave)'}`}
+                >
+                    <Icono nombre={cumpleMinimo ? 'check' : 'info'} className="h-4 w-4 shrink-0" />
+                    <span>
+                        Mínimo {minimo} caracteres{cumpleMinimo ? ': cumplido' : ''}
+                    </span>
                 </p>
             )}
+
+            <div aria-live="polite">
+                {mensaje && (
+                    <p id={idError} className="campo-error">
+                        <Icono nombre="alerta" className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>{mensaje}</span>
+                    </p>
+                )}
+            </div>
         </div>
     );
 }

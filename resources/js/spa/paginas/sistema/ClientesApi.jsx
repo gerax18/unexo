@@ -209,6 +209,11 @@ export default function ClientesApi() {
                                 <Icono nombre="mas" className="h-4 w-4" />
                                 {enviando ? 'Generando…' : 'Generar nuevo token'}
                             </button>
+                            {!nombre.trim() && (
+                                <p className="text-xs text-(--color-texto-suave)">
+                                    Escribe un nombre para activar el botón.
+                                </p>
+                            )}
                         </form>
                     </div>
 

@@ -156,7 +156,7 @@ export default function CobroMatricula({
                             </ul>
                         ) : (
                             <p className="text-xs text-(--color-texto-suave)">
-                                Escribe un monto y entre 2 y 36 cuotas para ver el reparto.
+                                Escribe un monto y entre 2 y 36 cuotas para ver el reparto y activar el botón.
                             </p>
                         )}
                     </div>
