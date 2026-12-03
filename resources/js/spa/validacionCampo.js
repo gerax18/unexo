@@ -1,3 +1,5 @@
+import { formatoFecha } from './lib/fechas.js';
+
 export const FALTA_DATO = 'Completa este campo.';
 const FALTA_OPCION = 'Elige una opción.';
 
@@ -23,6 +25,10 @@ export function avisoDeControl(control, requerido = false) {
     }
     if (type === 'url' && validity?.typeMismatch) {
         return 'Escribe una dirección completa, como https://ejemplo.com.';
+    }
+    if (type === 'date') {
+        if (validity?.rangeUnderflow) return `Elige una fecha desde el ${formatoFecha(control.min)}.`;
+        if (validity?.rangeOverflow) return `Elige una fecha hasta el ${formatoFecha(control.max)}.`;
     }
     if (validity?.rangeUnderflow) return `El valor mínimo es ${control.min}.`;
     if (validity?.rangeOverflow) return `El valor máximo es ${control.max}.`;

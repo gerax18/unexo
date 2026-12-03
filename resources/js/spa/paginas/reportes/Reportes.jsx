@@ -336,6 +336,7 @@ export default function Reportes() {
                                     <input
                                         type="date"
                                         className={claseControl}
+                                        max={borrador.hasta || undefined}
                                         value={borrador.desde}
                                         onChange={(e) => setBorrador((b) => ({ ...b, desde: e.target.value }))}
                                     />
@@ -350,6 +351,7 @@ export default function Reportes() {
                                     <input
                                         type="date"
                                         className={claseControl}
+                                        min={borrador.desde || undefined}
                                         value={borrador.hasta}
                                         onChange={(e) => setBorrador((b) => ({ ...b, hasta: e.target.value }))}
                                     />

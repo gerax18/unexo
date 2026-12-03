@@ -5,6 +5,32 @@ export function formatoFecha(iso) {
     return `${dia}/${mes}/${anio}`;
 }
 
+// Atajos de rango: cuántos días abarcan, contando hoy.
+export const ATAJOS_DE_FECHA = [
+    [1, 'Hoy'],
+    [7, 'Últimos 7 días'],
+    [30, 'Últimos 30 días'],
+];
+
+// La fecha local: `toISOString` daría el día siguiente por la noche.
+function fechaLocal(fecha) {
+    const dos = (n) => String(n).padStart(2, '0');
+    return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
+}
+
+export function rangoDeAtajo(dias, hoy = new Date()) {
+    const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - (dias - 1));
+    return { desde: fechaLocal(inicio), hasta: fechaLocal(hoy) };
+}
+
+export function atajoAplicado(desde, hasta, hoy = new Date()) {
+    const atajo = ATAJOS_DE_FECHA.find(([dias]) => {
+        const rango = rangoDeAtajo(dias, hoy);
+        return rango.desde === desde && rango.hasta === hasta;
+    });
+    return atajo?.[0] ?? null;
+}
+
 export function semanasEntre(inicio, fin) {
     if (!inicio || !fin) return null;
     const ms = new Date(`${fin}T00:00:00`) - new Date(`${inicio}T00:00:00`);

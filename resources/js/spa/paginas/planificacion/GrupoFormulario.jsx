@@ -331,6 +331,7 @@ export default function GrupoFormulario() {
                                         {...p}
                                         type="date"
                                         className={claseControl}
+                                        min={datos.fecha_inicio || undefined}
                                         value={datos.fecha_fin}
                                         onChange={cambiar('fecha_fin')}
                                     />

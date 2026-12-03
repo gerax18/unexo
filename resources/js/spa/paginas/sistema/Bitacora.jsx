@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import BuscadorDeLista from '../../componentes/BuscadorDeLista';
 import { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
@@ -7,6 +8,7 @@ import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
 import vacioDeLista from '../../componentes/vacioDeLista';
+import { ATAJOS_DE_FECHA, atajoAplicado, rangoDeAtajo } from '../../lib/fechas';
 
 const EVENTOS = [
     { valor: '', etiqueta: 'Todos los eventos' },
@@ -24,6 +26,7 @@ export default function Bitacora() {
         aviso,
         valorDe,
         filtrar,
+        filtrarVarios,
         limpiarFiltros,
         irAPagina, cambiarTamano,
     } = useListado('/bitacora');
@@ -36,7 +39,11 @@ export default function Bitacora() {
         setBusqueda(buscado);
     }, [buscado]);
 
-    const hayFiltros = Boolean(valorDe('q') || valorDe('evento') || valorDe('desde') || valorDe('hasta'));
+    const desde = valorDe('desde');
+    const hasta = valorDe('hasta');
+    const atajo = atajoAplicado(desde, hasta);
+    const hayFiltros = Boolean(valorDe('q') || valorDe('evento') || desde || hasta);
+    const claseFiltro = `${claseControl} min-h-9! w-auto! rounded-full! py-1! text-sm`;
 
     return (
         <section>
@@ -45,81 +52,81 @@ export default function Bitacora() {
                 subtitulo="Registro persistente de inicios de sesión, intentos fallidos, IPs y accesos a los recursos."
             />
 
-            <div className="superficie mb-6 flex flex-wrap items-end gap-3 rounded-xl p-4 shadow-sm">
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        filtrar('q', busqueda);
+            <div className="superficie mb-6 flex flex-col gap-4 rounded-xl p-4 shadow-sm">
+                <BuscadorDeLista
+                    valor={busqueda}
+                    placeholder="Recurso, IP o correo"
+                    alEscribir={setBusqueda}
+                    alBuscar={(texto) => filtrar('q', texto)}
+                    alLimpiar={() => {
+                        setBusqueda('');
+                        filtrar('q', '');
                     }}
-                    className="flex min-w-[260px] flex-1 items-end gap-2"
-                >
-                    <label className="flex-1">
-                        <span className="mb-1 block text-xs font-medium text-(--color-texto-suave)">
-                            Buscar
-                        </span>
+                />
+
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-(--color-borde) pt-4 text-sm font-medium text-(--color-texto-suave)">
+                    <label className="flex items-center gap-2">
+                        Evento
+                        <select
+                            className={claseFiltro}
+                            value={valorDe('evento')}
+                            onChange={(e) => filtrar('evento', e.target.value)}
+                        >
+                            {EVENTOS.map((e) => (
+                                <option key={e.valor} value={e.valor}>
+                                    {e.etiqueta}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+
+                    <label className="flex items-center gap-2">
+                        Desde
                         <input
-                            type="search"
-                            placeholder="Recurso, IP o correo"
-                            className={`${claseControl} rounded-full!`}
-                            value={busqueda}
-                            onChange={(e) => {
-                                setBusqueda(e.target.value);
-                                // Vaciar la caja vuelve a mostrar todo.
-                                if (!e.target.value) filtrar('q', '');
-                            }}
+                            type="date"
+                            className={claseFiltro}
+                            value={desde}
+                            max={hasta || undefined}
+                            onChange={(e) => filtrar('desde', e.target.value)}
                         />
                     </label>
-                    <button type="submit" className="btn btn-primario rounded-full! px-5! text-sm">
-                        Buscar
-                    </button>
-                </form>
 
-                <label className="min-w-[180px]">
-                    <span className="mb-1 block text-xs font-medium text-(--color-texto-suave)">
-                        Evento
-                    </span>
-                    <select
-                        className={claseControl}
-                        value={valorDe('evento')}
-                        onChange={(e) => filtrar('evento', e.target.value)}
-                    >
-                        {EVENTOS.map((e) => (
-                            <option key={e.valor} value={e.valor}>
-                                {e.etiqueta}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-
-                <label>
-                    <span className="mb-1 block text-xs font-medium text-(--color-texto-suave)">
-                        Desde
-                    </span>
-                    <input
-                        type="date"
-                        className={claseControl}
-                        value={valorDe('desde')}
-                        onChange={(e) => filtrar('desde', e.target.value)}
-                    />
-                </label>
-
-                <label>
-                    <span className="mb-1 block text-xs font-medium text-(--color-texto-suave)">
+                    <label className="flex items-center gap-2">
                         Hasta
-                    </span>
-                    <input
-                        type="date"
-                        className={claseControl}
-                        value={valorDe('hasta')}
-                        onChange={(e) => filtrar('hasta', e.target.value)}
-                    />
-                </label>
+                        <input
+                            type="date"
+                            className={claseFiltro}
+                            value={hasta}
+                            min={desde || undefined}
+                            onChange={(e) => filtrar('hasta', e.target.value)}
+                        />
+                    </label>
 
-                {hayFiltros && (
-                    <button type="button" onClick={limpiarFiltros} className="btn btn-secundario min-h-9! px-3! text-xs">
-                        Quitar filtros
-                    </button>
-                )}
+                    <div role="group" aria-label="Atajos de fecha" className="flex flex-wrap gap-1 rounded-full bg-(--color-superficie-2) p-1">
+                        {ATAJOS_DE_FECHA.map(([dias, etiqueta]) => (
+                            <button
+                                key={dias}
+                                type="button"
+                                aria-pressed={atajo === dias}
+                                // Pulsar el atajo marcado quita el rango.
+                                onClick={() => filtrarVarios(atajo === dias ? { desde: '', hasta: '' } : rangoDeAtajo(dias))}
+                                className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                                    atajo === dias
+                                        ? 'bg-(--color-superficie) text-(--color-acento) shadow-sm'
+                                        : 'text-(--color-texto-suave) hover:text-(--color-texto)'
+                                }`}
+                            >
+                                {etiqueta}
+                            </button>
+                        ))}
+                    </div>
+
+                    {hayFiltros && (
+                        <button type="button" onClick={limpiarFiltros} className="btn btn-secundario min-h-9! rounded-full! px-4! text-xs">
+                            Quitar filtros
+                        </button>
+                    )}
+                </div>
             </div>
 
             {aviso && (
