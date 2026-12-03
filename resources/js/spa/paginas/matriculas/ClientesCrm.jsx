@@ -6,10 +6,11 @@ import Insignia from '../../componentes/Insignia';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 import { formatoFecha } from '../../lib/fechas';
 
 export default function ClientesCrm() {
-    const { filas, meta, extras, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano } =
+    const { filas, meta, extras, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros } =
         useListado('/clientes-crm');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
@@ -69,8 +70,12 @@ export default function ClientesCrm() {
                 columnas={columnas}
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="usuarios"
-                vacioTitulo="No hay clientes del CRM"
-                vacioDescripcion="Aparecen aquí cuando el CRM los envía."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay clientes del CRM',
+                    descripcion: 'Los registra el CRM: aparecen aquí cuando los envía.',
+                })}
             >
                 {filas.map((c) => (
                     <tr key={c.id} className="transition-colors hover:bg-(--color-superficie-2)/60">

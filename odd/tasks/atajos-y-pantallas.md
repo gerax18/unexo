@@ -5,9 +5,9 @@ Rama `feat/021-atajos` (sobre `feat/018-reportes-ampliados`) · pruebas: `php ar
 `specs/021-atajos-navegacion/spec.md` (S1) y `specs/022-pantallas-vacias-formularios/spec.md` (S2), aprobadas el 2026-12-03.
 
 ## Tasks
-- T1 021 RF-01..07 acciones rápidas y enlaces · inline · pendiente
-- T2 021 RF-08..11 teclas e icono · inline · pendiente
-- T3 022 RF-01..03 pantallas sin datos · inline · pendiente
+- T1 021 RF-01..07 acciones rápidas y enlaces · inline · hecho · ec787c6
+- T2 021 RF-08..11 teclas e icono · inline · hecho · 19e59f7 (probado en navegador como Administrador)
+- T3 022 RF-01..03 pantallas sin datos · inline · hecho
 - T4 022 RF-04..07 formularios · inline · pendiente
 - T5 verificación · pendiente
 

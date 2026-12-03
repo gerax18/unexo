@@ -8,6 +8,7 @@ import Icono from '../../componentes/Icono';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 
 const TIPOS = [
     ['', 'Todos'],
@@ -30,7 +31,7 @@ function inicialesDocente(nombre) {
 }
 
 export default function GruposLista() {
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros } =
         useListado('/grupos');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
@@ -122,8 +123,13 @@ export default function GruposLista() {
                 compacto
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="usuarios"
-                vacioTitulo="No se encontraron grupos"
-                vacioDescripcion="Intenta cambiar los filtros o la búsqueda."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay grupos',
+                    descripcion: 'Crea el primero para programar sus clases y su docente.',
+                    crear: { ruta: '/grupos/nuevo', texto: 'Crear grupo' },
+                })}
             >
                 {filas.map((g) => {
                     const cubierto = g.cupo_minimo > 0 && (g.inscripciones_count ?? 0) >= g.cupo_minimo;

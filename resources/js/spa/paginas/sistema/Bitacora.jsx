@@ -6,6 +6,7 @@ import Insignia, { tonoEstado } from '../../componentes/Insignia';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 
 const EVENTOS = [
     { valor: '', etiqueta: 'Todos los eventos' },
@@ -127,8 +128,12 @@ export default function Bitacora() {
                 ]}
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="candado"
-                vacioTitulo="No hay eventos registrados"
-                vacioDescripcion="No existen eventos que coincidan con el filtro aplicado."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay eventos',
+                    descripcion: 'El sistema los anota solo; no se registran a mano.',
+                })}
             >
                 {filas.map((fila) => (
                     <tr key={fila.id} className="transition-colors hover:bg-(--color-superficie-2)/60">

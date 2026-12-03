@@ -6,6 +6,7 @@ import Icono from '../../componentes/Icono';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 
 export default function Aulas() {
     const { filas: aulas, meta, cargando, aviso, irAPagina, cambiarTamano } = useListado('/aulas');
@@ -42,8 +43,11 @@ export default function Aulas() {
                 ]}
                 vacio={!cargando && aulas.length === 0}
                 vacioIcono="catalogo"
-                vacioTitulo="No hay aulas registradas"
-                vacioDescripcion="Comienza registrando la primera con el botón «Nueva aula»."
+                {...vacioDeLista({
+                    titulo: 'Todavía no hay aulas',
+                    descripcion: 'Registra la primera para poder asignarla a los grupos presenciales.',
+                    crear: { ruta: '/aulas/nueva', texto: 'Registrar aula' },
+                })}
             >
                 {aulas.map((a) => (
                     <tr key={a.id} className="transition-colors hover:bg-(--color-superficie-2)/60">

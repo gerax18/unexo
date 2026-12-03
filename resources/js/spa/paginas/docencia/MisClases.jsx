@@ -203,9 +203,19 @@ export default function MisClases({ modo }) {
                                         <h3 className="mb-1 text-lg font-medium">
                                             No hay {esDocente ? 'grupos' : 'cursos'} con ese filtro
                                         </h3>
-                                        <p className="text-sm text-(--color-texto-suave)">
+                                        <p className="mb-4 text-sm text-(--color-texto-suave)">
                                             Prueba con otra búsqueda o muestra todos tus registros.
                                         </p>
+                                        <button
+                                            type="button"
+                                            className="btn btn-secundario"
+                                            onClick={() => {
+                                                setBusqueda('');
+                                                setParametros(new URLSearchParams());
+                                            }}
+                                        >
+                                            Quitar filtros
+                                        </button>
                                     </>
                                 ) : (
                                     <>

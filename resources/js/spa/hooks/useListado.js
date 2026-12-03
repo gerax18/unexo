@@ -121,6 +121,8 @@ export default function useListado(ruta) {
         aviso,
         setAviso,
         valorDe: (campo) => parametros.get(campo) ?? '',
+        // La página y su tamaño no son filtros.
+        hayFiltros: [...parametros.keys()].some((campo) => campo !== 'page' && campo !== 'per_page'),
         filtrar,
         filtrarVarios,
         filtrarConRetraso,

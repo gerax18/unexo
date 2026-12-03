@@ -9,11 +9,12 @@ import Icono from '../../componentes/Icono';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 
 export default function ProgramasLista() {
     const { usuario } = useAuth();
     const esAdmin = usuario?.rol === 'administrador';
-    const { filas, meta, cargando, aviso, valorDe, filtrarVarios, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano } =
+    const { filas, meta, cargando, aviso, valorDe, filtrarVarios, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros } =
         useListado('/catalogo/programas');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
@@ -108,8 +109,13 @@ export default function ProgramasLista() {
                 columnas={columnas}
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="programa"
-                vacioTitulo="No se encontraron programas"
-                vacioDescripcion="Intenta cambiar los filtros o la búsqueda."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay programas',
+                    descripcion: 'Crea el primero para publicar la oferta académica.',
+                    crear: { ruta: '/programas/nuevo', texto: 'Crear programa' },
+                })}
             >
                 {filas.map((p) => (
                     <tr key={p.id} className="transition-colors hover:bg-(--color-superficie-2)/60">

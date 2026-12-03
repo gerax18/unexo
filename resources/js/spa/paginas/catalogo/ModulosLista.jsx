@@ -9,11 +9,12 @@ import Icono from '../../componentes/Icono';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 
 export default function ModulosLista() {
     const { usuario } = useAuth();
     const esAdmin = usuario?.rol === 'administrador';
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros } =
         useListado('/catalogo/modulos');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
@@ -82,8 +83,13 @@ export default function ModulosLista() {
                 columnas={columnas}
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="modulos"
-                vacioTitulo="No se encontraron módulos"
-                vacioDescripcion="Intenta cambiar los filtros de búsqueda."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay módulos',
+                    descripcion: 'Crea el primero para armar los planes de estudio.',
+                    crear: { ruta: '/modulos/nuevo', texto: 'Crear módulo' },
+                })}
             >
                 {filas.map((m) => (
                     <tr key={m.id} className="transition-colors hover:bg-(--color-superficie-2)/60">

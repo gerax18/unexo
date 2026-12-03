@@ -307,7 +307,7 @@ export default function Pagos() {
                         <div className="space-y-5">
                             {matriculas.length === 0 ? (
                                 <p className="superficie p-6 text-center text-sm text-(--color-texto-suave)">
-                                    Todavía no tienes matrículas registradas para gestionar pagos.
+                                    Todavía no tienes matrículas con pagos. Cuando la administración registre tu matrícula, aparecerá aquí.
                                 </p>
                             ) : (
                                 matriculas.map(({ matricula, transacciones, resumen }) => {

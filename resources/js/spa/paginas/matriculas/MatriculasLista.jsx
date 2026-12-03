@@ -10,6 +10,7 @@ import Insignia, { tonoEstado } from '../../componentes/Insignia';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 import { formatoFecha } from '../../lib/fechas';
 import ComprasCrmPendientes from './ComprasCrmPendientes';
 
@@ -27,7 +28,7 @@ const ESTADOS = [
 ];
 
 export default function MatriculasLista() {
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros } =
         useListado('/matriculas');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
@@ -104,8 +105,13 @@ export default function MatriculasLista() {
                 columnas={columnas}
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="documento"
-                vacioTitulo="No hay matrículas registradas"
-                vacioDescripcion="Intenta cambiar los filtros o registra una nueva matrícula."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay matrículas',
+                    descripcion: 'Registra la primera, o matricula las compras que lleguen del CRM.',
+                    crear: { ruta: '/matriculas/nueva', texto: 'Registrar matrícula' },
+                })}
             >
                 {filas.map((m) => (
                     <tr key={m.id} className="transition-colors hover:bg-(--color-superficie-2)/60">

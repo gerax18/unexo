@@ -13,6 +13,7 @@ import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 
 function AvatarUsuario({ usuario }) {
     const [error, setError] = useState(false);
@@ -55,6 +56,7 @@ export default function UsuariosLista() {
         limpiarFiltros,
         irAPagina, cambiarTamano,
         refrescar,
+        hayFiltros,
     } = useListado('/usuarios');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
@@ -172,8 +174,13 @@ export default function UsuariosLista() {
                 columnas={columnas}
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="usuarios"
-                vacioTitulo="No se encontraron usuarios"
-                vacioDescripcion="Intenta cambiar los filtros o la búsqueda."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay usuarios',
+                    descripcion: 'Registra el primero para darle acceso al sistema.',
+                    crear: { ruta: '/usuarios/nuevo', texto: 'Registrar usuario' },
+                })}
             >
                 {filas.map((u) => (
                     <tr key={u.id} className="transition-colors hover:bg-(--color-superficie-2)/60">
