@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import cliente from '../../api/cliente';
 import TablaDatos from '../../componentes/TablaDatos';
 import { formatoFecha } from '../../lib/fechas';
@@ -18,6 +18,11 @@ export default function ComprasCrmPendientes() {
     const [pagina, setPagina] = useState(1);
     const [datos, setDatos] = useState(null);
     const [aviso, setAviso] = useState(null);
+    const { hash } = useLocation();
+
+    useEffect(() => {
+        if (datos && hash === '#compras') document.getElementById('compras')?.scrollIntoView({ block: 'start' });
+    }, [datos, hash]);
 
     useEffect(() => {
         cliente
@@ -34,12 +39,20 @@ export default function ComprasCrmPendientes() {
         );
     }
 
-    if (!datos?.data?.length) return null;
+    if (!datos?.data?.length) {
+        // Quien llega por el atajo debe saber que no hay nada pendiente.
+        if (!datos || hash !== '#compras') return null;
+        return (
+            <p id="compras" role="status" className="superficie mb-6 rounded-xl p-4 text-sm text-(--color-texto-suave)">
+                No hay compras del CRM por matricular.
+            </p>
+        );
+    }
 
     const { current_page: actual, last_page: ultima, total } = datos.meta;
 
     return (
-        <div className="mb-6">
+        <div id="compras" className="mb-6">
             <h2 className="mb-2 text-base font-bold">Compras del CRM por matricular ({total})</h2>
             <TablaDatos caption="Compras del CRM pendientes de matricular" columnas={COLUMNAS} compacto>
                 {datos.data.map((c) => (

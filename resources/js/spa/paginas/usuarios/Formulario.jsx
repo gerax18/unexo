@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
 import Campo, { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
@@ -26,7 +26,8 @@ export default function UsuarioFormulario() {
     const { mostrar } = useToast();
     const editando = Boolean(id);
 
-    const [datos, setDatos] = useState(VACIO);
+    const [busqueda] = useSearchParams();
+    const [datos, setDatos] = useState(() => (busqueda.get('rol') === 'docente' ? { ...VACIO, rol: 'docente' } : VACIO));
     const [archivoFoto, setArchivoFoto] = useState(null);
     const [opciones, setOpciones] = useState({ roles: [], limites: {} });
     const [errores, setErrores] = useState({});

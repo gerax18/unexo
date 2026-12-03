@@ -327,6 +327,16 @@ export default function EdicionDetalle() {
                         </select>
                     </label>
 
+                    <BotonAccion to={`/programas/${cohorte.programa_id}/ver`} icono="programa" className="rounded-lg! px-3.5! py-2!">
+                        Ver programa
+                    </BotonAccion>
+                    <BotonAccion
+                        to={`/reportes?r=matriculas-nominal&cohorte_id=${id}`}
+                        icono="matricula"
+                        className="rounded-lg! px-3.5! py-2!"
+                    >
+                        Ver matriculados
+                    </BotonAccion>
                     <BotonAccion
                         to={`/cohortes/${id}?editar=1`}
                         icono="editar"

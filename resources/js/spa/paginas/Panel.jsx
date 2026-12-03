@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { claveCache, guardarCache, leerCache } from '../api/cache';
 import cliente from '../api/cliente';
+import { ACCIONES_RAPIDAS } from '../atajos';
 import { useAuth } from '../auth/AuthContext';
 import { conBase } from '../base';
 import Cargador from '../componentes/Cargador';
@@ -134,6 +135,22 @@ export default function Panel() {
                     {aviso}
                 </p>
             )}
+
+            <nav aria-labelledby="titulo-acciones" className="superficie mb-8 rounded-xl p-6 shadow-sm">
+                <h2 id="titulo-acciones" className="mb-4 text-lg font-bold">
+                    Acciones rápidas
+                </h2>
+                <ul className="flex list-none flex-wrap gap-3 p-0">
+                    {(ACCIONES_RAPIDAS[usuario?.rol] ?? []).map((accion) => (
+                        <li key={accion.ruta}>
+                            <Link to={accion.ruta} className="btn btn-secundario">
+                                <Icono nombre={accion.icono} className="h-4 w-4" />
+                                {accion.etiqueta}
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </nav>
 
             {!datos && !aviso && <Cargador texto="Cargando resumen" />}
 

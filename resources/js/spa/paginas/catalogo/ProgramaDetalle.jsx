@@ -92,6 +92,12 @@ export default function ProgramaDetalle() {
                     >
                         {programa.estado_label}
                     </span>
+                    <BotonAccion to={`/cohortes/nueva?programa_id=${programa.id}`} icono="mas" className="px-4! py-2! text-sm! rounded-lg!">
+                        Nueva edición de este programa
+                    </BotonAccion>
+                    <BotonAccion to={`/reportes?r=ediciones&programa_id=${programa.id}`} icono="reportes" className="px-4! py-2! text-sm! rounded-lg!">
+                        Ver sus ediciones
+                    </BotonAccion>
                     <BotonAccion to={`/programas/${programa.id}`} icono="editar" className="px-4! py-2! text-sm! rounded-lg!">
                         Editar
                     </BotonAccion>

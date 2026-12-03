@@ -61,6 +61,16 @@ export default function GrupoDetalle() {
                 acciones={
                     <>
                         <Insignia tono={tonoEstado(grupo.estado)}>{grupo.estado_label}</Insignia>
+                        {grupo.cohorte && (
+                            <>
+                                <BotonAccion to={`/cohortes/${grupo.cohorte.id}`} icono="calendario" className="rounded-lg! px-4! py-2!">
+                                    Ver edición
+                                </BotonAccion>
+                                <BotonAccion to={`/programas/${grupo.cohorte.programa_id}/ver`} icono="programa" className="rounded-lg! px-4! py-2!">
+                                    Ver programa
+                                </BotonAccion>
+                            </>
+                        )}
                         <BotonAccion to={`/grupos/${grupo.id}`} icono="editar" className="rounded-lg! px-4! py-2!">
                             Editar
                         </BotonAccion>

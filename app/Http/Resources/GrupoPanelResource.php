@@ -32,6 +32,7 @@ class GrupoPanelResource extends JsonResource
             'cohorte' => $this->whenLoaded('cohorte', fn () => $this->cohorte ? [
                 'id' => $this->cohorte->id,
                 'nombre' => $this->cohorte->nombre,
+                'programa_id' => $this->cohorte->programa_id,
                 'programa' => $this->cohorte->relationLoaded('programa')
                     ? $this->cohorte->programa?->nombre
                     : null,
