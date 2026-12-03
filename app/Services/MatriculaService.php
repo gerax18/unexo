@@ -114,7 +114,7 @@ class MatriculaService
      */
     public function recibirConvertido(array $datos, ?Cohorte $cohorte = null, ?Grupo $grupo = null): array
     {
-        return DB::transaction(function () use ($datos, $cohorte, $grupo) {
+        $resultado = DB::transaction(function () use ($datos, $cohorte, $grupo) {
             $estudiante = $this->buscarConvertido($datos['id_externo_crm'], $datos['email']);
             $creado = $estudiante === null;
 
@@ -148,6 +148,14 @@ class MatriculaService
 
             return [$estudiante, $matricula, $creado];
         });
+
+        // Tras responder al CRM: un correo lento o caído no afecta la recepción.
+        [$estudiante, , $creado] = $resultado;
+        if ($creado) {
+            defer(fn () => app(AccesoService::class)->enviarEnlace($estudiante));
+        }
+
+        return $resultado;
     }
 
     /** El alumno ya existente que corresponde a este convertido, si lo hay. */

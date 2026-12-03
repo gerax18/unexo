@@ -27,6 +27,7 @@ class UsuarioResource extends JsonResource
             'foto_perfil_url' => $this->foto_perfil_url,
             'estado' => $this->estado,
             'activo' => $this->estaActivo(),
+            'aviso_acceso_fallo' => $this->acceso_fallo_at !== null,
         ];
     }
 }

@@ -43,6 +43,7 @@ class User extends Authenticatable
         return [
             'rol' => Rol::class,
             'password' => 'hashed',
+            'acceso_fallo_at' => 'datetime',
         ];
     }
 

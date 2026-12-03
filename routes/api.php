@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\ClienteCrmController;
 use App\Http\Controllers\Api\CrmCatalogoApiController;
 use App\Http\Controllers\Api\EstudianteConvertidoController;
 use App\Http\Controllers\Api\MatriculaApiController;
+use App\Http\Controllers\Api\Panel\AccesoApiController;
 use App\Http\Controllers\Api\Panel\AuditoriaApiController;
 use App\Http\Controllers\Api\Panel\AuthController;
 use App\Http\Controllers\Api\Panel\BuscadorApiController;
@@ -25,6 +26,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('panel')->middleware('web')->group(function () {
     Route::post('login', [AuthController::class, 'login']);
+    Route::post('acceso/olvide', [AccesoApiController::class, 'olvide'])->middleware('throttle:5,1');
+    Route::post('acceso/contrasena', [AccesoApiController::class, 'definir'])->middleware('throttle:10,1');
     Route::get('visitas', [AuditoriaApiController::class, 'visitas']);
     Route::post('visitas', [AuditoriaApiController::class, 'registrarVisita']);
 
@@ -135,6 +138,7 @@ Route::prefix('panel')->middleware('web')->group(function () {
             Route::get('usuarios/{usuario}', [UsuarioApiController::class, 'show'])->whereUuid('usuario');
             Route::put('usuarios/{usuario}', [UsuarioApiController::class, 'update'])->whereUuid('usuario');
             Route::patch('usuarios/{usuario}/estado', [UsuarioApiController::class, 'cambiarEstado'])->whereUuid('usuario');
+            Route::post('usuarios/{usuario}/enlace-acceso', [AccesoApiController::class, 'reenviar'])->whereUuid('usuario')->middleware('throttle:10,1');
         });
     });
 });
