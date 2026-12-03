@@ -7,6 +7,7 @@ import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import { useToast } from '../../componentes/ToastContext';
 import ZonaArchivo from '../../componentes/ZonaArchivo';
+import useEnfocarError from '../../hooks/useEnfocarError';
 
 const VACIO = {
     rol: 'estudiante',
@@ -32,6 +33,7 @@ export default function UsuarioFormulario() {
     const [opciones, setOpciones] = useState({ roles: [], limites: {} });
     const [errores, setErrores] = useState({});
     const [aviso, setAviso] = useState(null);
+    useEnfocarError(errores, setAviso);
     const [cargando, setCargando] = useState(true);
     const [enviando, setEnviando] = useState(false);
 
@@ -109,7 +111,6 @@ export default function UsuarioFormulario() {
                         Object.entries(error.errores).map(([campo, lista]) => [campo, lista[0]]),
                     ),
                 );
-                setAviso('Revisa los campos marcados.');
             } else {
                 setAviso(error.message);
             }

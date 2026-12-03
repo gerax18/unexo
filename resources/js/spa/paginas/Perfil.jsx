@@ -7,6 +7,7 @@ import EncabezadoPagina from '../componentes/EncabezadoPagina';
 import Icono from '../componentes/Icono';
 import { useToast } from '../componentes/ToastContext';
 import ZonaArchivo from '../componentes/ZonaArchivo';
+import useEnfocarError from '../hooks/useEnfocarError';
 
 function iniciales(u) {
     return ((u?.nombres?.[0] ?? '') + (u?.apellidos?.[0] ?? '')).toUpperCase() || 'NX';
@@ -22,6 +23,7 @@ export default function Perfil() {
     const [archivoFoto, setArchivoFoto] = useState(null);
     const [errores, setErrores] = useState({});
     const [aviso, setAviso] = useState(null);
+    useEnfocarError(errores, setAviso);
     const [enviando, setEnviando] = useState(false);
 
     async function enviar(e) {
@@ -32,12 +34,10 @@ export default function Perfil() {
         if (password) {
             if (password.length < 8) {
                 setErrores({ password: 'La contraseña debe tener al menos 8 caracteres.' });
-                setAviso('Revisa los campos marcados.');
                 return;
             }
             if (password !== confirmacion) {
                 setErrores({ password_confirmation: 'Las contraseñas no coinciden.' });
-                setAviso('Revisa los campos marcados.');
                 return;
             }
         }
@@ -69,7 +69,6 @@ export default function Perfil() {
                 setErrores(
                     Object.fromEntries(Object.entries(error.errores).map(([c, l]) => [c, l[0]])),
                 );
-                setAviso('Revisa los campos marcados.');
             } else {
                 setAviso(error.message);
             }

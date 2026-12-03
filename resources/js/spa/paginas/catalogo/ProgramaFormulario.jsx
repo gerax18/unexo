@@ -7,6 +7,7 @@ import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import { useToast } from '../../componentes/ToastContext';
 import ZonaArchivo from '../../componentes/ZonaArchivo';
+import useEnfocarError from '../../hooks/useEnfocarError';
 
 const VACIO = {
     codigo: '',
@@ -31,6 +32,7 @@ export default function ProgramaFormulario() {
     const [opciones, setOpciones] = useState({ estados: [], certificados: [], limites: {} });
     const [errores, setErrores] = useState({});
     const [aviso, setAviso] = useState(null);
+    useEnfocarError(errores, setAviso);
     const [cargando, setCargando] = useState(true);
     const [enviando, setEnviando] = useState(false);
 
@@ -93,7 +95,6 @@ export default function ProgramaFormulario() {
                 setErrores(
                     Object.fromEntries(Object.entries(error.errores).map(([c, l]) => [c, l[0]])),
                 );
-                setAviso('Revisa los campos marcados.');
             } else {
                 setAviso(error.message);
             }

@@ -14,6 +14,7 @@ import TablaResponsiva from '../componentes/TablaResponsiva';
 import { useToast } from '../componentes/ToastContext';
 import usePaginaLocal from '../hooks/usePaginaLocal';
 import { formatoFecha } from '../lib/fechas';
+import useEnfocarError from '../hooks/useEnfocarError';
 
 const VACIO = {
     tipo: 'tarjeta',
@@ -67,6 +68,7 @@ export default function Pagos() {
     const [datos, setDatos] = useState(VACIO);
     const [errores, setErrores] = useState({});
     const [aviso, setAviso] = useState(null);
+    useEnfocarError(errores, setAviso);
     const [cargando, setCargando] = useState(() => !(cacheMetodos && (!esEstudiante || cacheMatriculas)));
     const [enviando, setEnviando] = useState(false);
     const [pagandoClave, setPagandoClave] = useState(null);
@@ -159,7 +161,6 @@ export default function Pagos() {
             if (errVenc) errLocales.vencimiento = errVenc;
             if (Object.keys(errLocales).length > 0) {
                 setErrores(errLocales);
-                setAviso('Revisa los campos marcados.');
                 return;
             }
         }
@@ -179,7 +180,7 @@ export default function Pagos() {
             if (error instanceof ErrorDeValidacion) {
                 const mapeados = Object.fromEntries(Object.entries(error.errores).map(([c, l]) => [c, l[0]]));
                 setErrores(mapeados);
-                setAviso(mapeados.stripe_payment_method_id ?? 'Revisa los campos marcados.');
+                setAviso(mapeados.stripe_payment_method_id ?? null);
             } else {
                 setAviso(error.message);
             }

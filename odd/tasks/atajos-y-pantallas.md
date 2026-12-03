@@ -14,3 +14,4 @@ Rama `feat/021-atajos` (sobre `feat/018-reportes-ampliados`) · pruebas: `php ar
 ## Log
 - L1 (2026-12-03) "Sí, aprobadas". Antes: "recuerda no peder el tema o las caracteristicas que ya tiene el sis utilizar la paleta de colores que ya tiene el sis como su topograifa y tamano de letras".
 - Sin runner de frontend: la regla de avisos se probó con un script temporal. Docente, Estudiante y modo oscuro sin revisar en navegador.
+- L2 (2026-12-03) "creo que no es necesario si esta esta avisando cuales son los campos que falta no es asi ?" y "Sí, en todos": en usuarios, perfil, módulo, programa, aula y pagos se quita «Revisa los campos marcados.» y se enfoca el primer campo con error; el aviso general queda para fallos sin campo. Build y navegador (usuario nuevo) comprobados; los otros cinco formularios no.
