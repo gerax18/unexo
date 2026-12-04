@@ -8,6 +8,8 @@ export default function Tarjeta({
     icono,
     ruta = null,
     destacado = false,
+    // Va fuera del enlace de la tarjeta: es un botón propio.
+    ayuda = null,
 }) {
     const contenido = (
         <div className="superficie group h-full rounded-xl p-6 shadow-sm transition-all hover:border-(--color-acento) hover:shadow-md">
@@ -35,9 +37,25 @@ export default function Tarjeta({
                 </span>
             </div>
 
-            {detalle && <p className="text-sm text-(--color-texto-suave)">{detalle}</p>}
+            {/* El hueco de la derecha es para el botón de ayuda, que va encima de la tarjeta. */}
+            {detalle && <p className={'text-sm text-(--color-texto-suave)' + (ayuda ? ' pr-5' : '')}>{detalle}</p>}
         </div>
     );
+
+    if (ayuda) {
+        return (
+            <div className="relative">
+                {ruta ? (
+                    <Link to={ruta} className="block h-full no-underline">
+                        {contenido}
+                    </Link>
+                ) : (
+                    contenido
+                )}
+                <span className="absolute right-3 bottom-3">{ayuda}</span>
+            </div>
+        );
+    }
 
     if (ruta) {
         return (

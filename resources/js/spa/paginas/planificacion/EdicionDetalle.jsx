@@ -12,6 +12,8 @@ import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
 import { formatoFecha, semanasEntre } from '../../lib/fechas';
 import SelectorBuscable from '../../componentes/SelectorBuscable';
+import Ayuda from '../../componentes/Ayuda';
+import { AYUDAS } from '../../lib/ayudas';
 
 const VACIO = { programa_id: '', nombre: '', fecha_inicio: '', fecha_fin: '', estado: 'programado' };
 
@@ -325,6 +327,7 @@ export default function EdicionDetalle() {
                             ))}
                         </select>
                     </label>
+                    <Ayuda sobre="el estado de la edición" texto={AYUDAS.estadoDeEdicion} />
 
                     <BotonAccion to={`/programas/${cohorte.programa_id}/ver`} icono="programa" className="rounded-lg! px-3.5! py-2!">
                         Ver programa

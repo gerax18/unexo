@@ -10,6 +10,8 @@ import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
 import vacioDeLista from '../../componentes/vacioDeLista';
+import Ayuda from '../../componentes/Ayuda';
+import { AYUDAS } from '../../lib/ayudas';
 
 const TIPOS = [
     ['', 'Todos'],
@@ -60,6 +62,7 @@ export default function GruposLista() {
         <section>
             <EncabezadoPagina
                 titulo="Grupos"
+                extraTitulo={<Ayuda sobre="grupos" texto={AYUDAS.grupos} />}
                 acciones={
                     <>
                         <Link to="/aulas" className="btn btn-secundario">

@@ -10,6 +10,8 @@ import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
 import SelectorBuscable from '../../componentes/SelectorBuscable';
 import { resumenDelPlan } from '../../lib/programa';
+import Ayuda from '../../componentes/Ayuda';
+import { AYUDAS } from '../../lib/ayudas';
 
 const ACCION_DE_FILA =
     'rounded-md border-0 bg-transparent p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent';
@@ -140,7 +142,10 @@ export default function ProgramaDetalle() {
                 </AvisoError>
             )}
 
-            <h2 className="mb-3 text-xl font-bold">Módulos del programa (en orden)</h2>
+            <div className="mb-3 flex items-center gap-2">
+                <h2 className="text-xl font-bold">Módulos del programa (en orden)</h2>
+                <Ayuda sobre="el plan de estudio" texto={AYUDAS.planDeEstudio} />
+            </div>
 
             <div className="mb-6">
                 <TablaDatos

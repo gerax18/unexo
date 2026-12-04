@@ -11,6 +11,8 @@ import { useToast } from '../../componentes/ToastContext';
 import ZonaArchivo from '../../componentes/ZonaArchivo';
 import useEnfocarError from '../../hooks/useEnfocarError';
 import { cambioDeTemario, MAXIMO_TEMARIO_MB, MENSAJES_TEMARIO } from '../../lib/temario';
+import Ayuda from '../../componentes/Ayuda';
+import { AYUDAS } from '../../lib/ayudas';
 
 const VACIO = {
     codigo: '',
@@ -291,6 +293,7 @@ export default function ModuloFormulario() {
                         <Campo
                             id="estado_comercial"
                             etiqueta="Estado comercial"
+                            ayudaEmergente={<Ayuda sobre="el estado comercial" texto={AYUDAS.estadoDeModulo} />}
                             error={errores.estado_comercial}
                             esSelect
                             requerido

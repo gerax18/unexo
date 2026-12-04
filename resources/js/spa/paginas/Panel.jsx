@@ -6,14 +6,38 @@ import { ACCIONES_RAPIDAS } from '../atajos';
 import { useAuth } from '../auth/AuthContext';
 import { conBase } from '../base';
 import AvisoError from '../componentes/AvisoError';
+import Ayuda from '../componentes/Ayuda';
 import Cargador from '../componentes/Cargador';
 import EncabezadoPagina from '../componentes/EncabezadoPagina';
 import Icono from '../componentes/Icono';
 import Insignia, { tonoEstado } from '../componentes/Insignia';
+import PrimerosPasos from '../componentes/PrimerosPasos';
 import Tarjeta from '../componentes/graficos/Tarjeta';
+import { AYUDAS } from '../lib/ayudas';
+import { guiaAbierta, pasosDeLaGuia } from '../lib/primerosPasos';
 
 function iniciales(u) {
     return ((u?.nombres?.[0] ?? '') + (u?.apellidos?.[0] ?? '')).toUpperCase() || 'NX';
+}
+
+const GUIA_OCULTA = 'guia-primeros-pasos-oculta';
+
+// Si el navegador no deja recordar, la elección vale solo para esta visita.
+function guiaOcultada() {
+    try {
+        return localStorage.getItem(GUIA_OCULTA) === 'si';
+    } catch {
+        return false;
+    }
+}
+
+function recordarGuia(oculta) {
+    try {
+        if (oculta) localStorage.setItem(GUIA_OCULTA, 'si');
+        else localStorage.removeItem(GUIA_OCULTA);
+    } catch {
+        // Sin almacenamiento disponible.
+    }
 }
 
 export default function Panel() {
@@ -21,6 +45,9 @@ export default function Panel() {
     const llave = claveCache('/inicio');
     const [datos, setDatos] = useState(() => leerCache(llave));
     const [aviso, setAviso] = useState(null);
+    const [oculta, setOculta] = useState(guiaOcultada);
+    // null: decide lo pendiente; true: el Administrador la pidió.
+    const [pedida, setPedida] = useState(null);
 
     useEffect(() => {
         let vigente = true;
@@ -49,6 +76,15 @@ export default function Panel() {
         return 'Sistema de Administración Académica de NEXO SIS.';
     };
 
+    const pasos = esAdmin ? pasosDeLaGuia(datos.primeros_pasos) : [];
+    const guiaVisible = pasos.length > 0 && (pedida ?? guiaAbierta(pasos, oculta));
+
+    function mostrarGuia(visible) {
+        setPedida(visible);
+        setOculta(!visible);
+        recordarGuia(!visible);
+    }
+
     const tarjetas = () => {
         const t = datos.totales ?? {};
         const o = datos.oferta ?? {};
@@ -64,6 +100,7 @@ export default function Panel() {
                 icono: 'ojo',
                 ruta: '/catalogo',
                 destacado: true,
+                ayuda: <Ayuda sobre="Visible para CRM" texto={AYUDAS.visibleParaCrm} />,
             },
             {
                 clave: 'programas',
@@ -97,10 +134,18 @@ export default function Panel() {
     const accionHeader = () => {
         if (esAdmin) {
             return (
-                <Link to="/programas/nuevo" className="btn btn-primario">
-                    <Icono nombre="mas" className="h-4 w-4" />
-                    Nuevo programa
-                </Link>
+                <>
+                    {pasos.length > 0 && !guiaVisible && (
+                        <button type="button" onClick={() => mostrarGuia(true)} className="btn btn-secundario">
+                            <Icono nombre="info" className="h-4 w-4" />
+                            Primeros pasos
+                        </button>
+                    )}
+                    <Link to="/programas/nuevo" className="btn btn-primario">
+                        <Icono nombre="mas" className="h-4 w-4" />
+                        Nuevo programa
+                    </Link>
+                </>
             );
         }
         if (esDocente) {
@@ -137,6 +182,8 @@ export default function Panel() {
                 </AvisoError>
             )}
 
+            {guiaVisible && <PrimerosPasos pasos={pasos} alOcultar={() => mostrarGuia(false)} />}
+
             <nav aria-labelledby="titulo-acciones" className="superficie mb-8 rounded-xl p-6 shadow-sm">
                 <h2 id="titulo-acciones" className="mb-4 text-lg font-bold">
                     Acciones rápidas
@@ -167,6 +214,7 @@ export default function Panel() {
                                 icono={t.icono}
                                 ruta={t.ruta}
                                 destacado={Boolean(t.destacado)}
+                                ayuda={t.ayuda}
                             />
                         ))}
                     </div>

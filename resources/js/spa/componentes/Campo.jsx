@@ -16,6 +16,8 @@ export default function Campo({
     maximo = null,
     minimo = null,
     valor = '',
+    // Icono de ayuda junto al rótulo, fuera de la etiqueta.
+    ayudaEmergente = null,
 }) {
     const [verClave, setVerClave] = useState(false);
     const [aviso, setAviso] = useState(null);
@@ -52,15 +54,30 @@ export default function Campo({
 
     return (
         <div className="campo" onBlur={alSalir} onChange={alCambiar}>
-            <label htmlFor={id} className="campo-etiqueta">
-                <span>{etiqueta}</span>
-                {requerido && (
-                    <>
-                        <span className="campo-requerido" aria-hidden="true" />
-                        <span className="sr-only"> (obligatorio)</span>
-                    </>
-                )}
-            </label>
+            {ayudaEmergente ? (
+                <div className="flex items-start gap-1">
+                    <label htmlFor={id} className="campo-etiqueta">
+                        <span>{etiqueta}</span>
+                        {requerido && (
+                            <>
+                                <span className="campo-requerido" aria-hidden="true" />
+                                <span className="sr-only"> (obligatorio)</span>
+                            </>
+                        )}
+                    </label>
+                    <span className="-mt-1">{ayudaEmergente}</span>
+                </div>
+            ) : (
+                <label htmlFor={id} className="campo-etiqueta">
+                    <span>{etiqueta}</span>
+                    {requerido && (
+                        <>
+                            <span className="campo-requerido" aria-hidden="true" />
+                            <span className="sr-only"> (obligatorio)</span>
+                        </>
+                    )}
+                </label>
+            )}
 
             <div className={`campo-caja ${icono ? 'con-icono' : ''}`}>
                 {icono && <Icono nombre={icono} className="campo-icono" />}

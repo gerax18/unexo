@@ -11,6 +11,8 @@ import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
 import vacioDeLista from '../../componentes/vacioDeLista';
+import Ayuda from '../../componentes/Ayuda';
+import { AYUDAS } from '../../lib/ayudas';
 
 export default function ProgramasLista() {
     const { usuario } = useAuth();
@@ -74,6 +76,7 @@ export default function ProgramasLista() {
         <section>
             <EncabezadoPagina
                 titulo="Programas"
+                extraTitulo={<Ayuda sobre="programas" texto={AYUDAS.programas} />}
                 acciones={
                     esAdmin && (
                         <Link to="/programas/nuevo" className="btn btn-primario">

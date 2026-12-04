@@ -9,6 +9,8 @@ import Icono from '../../componentes/Icono';
 import { useToast } from '../../componentes/ToastContext';
 import ZonaArchivo from '../../componentes/ZonaArchivo';
 import useEnfocarError from '../../hooks/useEnfocarError';
+import Ayuda from '../../componentes/Ayuda';
+import { AYUDAS } from '../../lib/ayudas';
 
 const VACIO = {
     codigo: '',
@@ -249,6 +251,7 @@ export default function ProgramaFormulario() {
                             <Campo
                                 id="estado_comercial"
                                 etiqueta="Estado comercial"
+                                ayudaEmergente={<Ayuda sobre="el estado comercial" texto={AYUDAS.estadoDePrograma} />}
                                 error={errores.estado_comercial}
                                 esSelect
                                 requerido
