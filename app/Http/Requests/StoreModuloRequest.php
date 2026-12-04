@@ -23,6 +23,16 @@ class StoreModuloRequest extends FormRequest
         return true; // el acceso lo controla el middleware rol: en routes/web.php
     }
 
+    /** El envío como formulario trae CRLF; se guarda y se cuenta un solo salto de línea. */
+    protected function prepareForValidation(): void
+    {
+        foreach (['descripcion', 'prerrequisito'] as $campo) {
+            if (is_string($this->input($campo))) {
+                $this->merge([$campo => str_replace("\r\n", "\n", $this->input($campo))]);
+            }
+        }
+    }
+
     public function rules(): array
     {
         return [

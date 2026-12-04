@@ -130,6 +130,19 @@ class TemarioTest extends TestCase
         $this->assertSame([], Storage::allFiles('temarios'));
     }
 
+    // RF-06: el envío con archivo no cambia los textos de varias líneas
+    public function test_los_saltos_de_linea_del_formulario_cuentan_una_sola_vez(): void
+    {
+        $modulo = $this->modulo(nombre: 'DEMO M');
+        $texto = str_repeat('a', 249)."\n".str_repeat('b', 250);
+        $enviado = str_replace("\n", "\r\n", $texto);
+
+        $this->guardar($modulo, ['prerrequisito' => $enviado, 'descripcion' => $enviado])->assertOk();
+
+        $this->assertSame($texto, $modulo->fresh()->prerrequisito);
+        $this->assertSame($texto, $modulo->fresh()->descripcion);
+    }
+
     // RF-06, CA-04
     public function test_guardar_otros_datos_conserva_el_temario(): void
     {
