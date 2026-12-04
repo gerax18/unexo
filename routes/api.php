@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\Panel\PagoApiController;
 use App\Http\Controllers\Api\Panel\PlanificacionApiController;
 use App\Http\Controllers\Api\Panel\ReporteApiController;
 use App\Http\Controllers\Api\Panel\SaludApiController;
+use App\Http\Controllers\Api\Panel\TemarioApiController;
 use App\Http\Controllers\Api\Panel\UsuarioApiController;
 use App\Http\Controllers\Api\StripeWebhookController;
 use App\Http\Middleware\ResponderSinEsperar;
@@ -58,6 +59,12 @@ Route::prefix('panel')->middleware('web')->group(function () {
         Route::get('catalogo-publico', [InicioApiController::class, 'catalogo']);
         Route::get('catalogo-publico/programas/{programa}', [InicioApiController::class, 'detallePrograma'])->whereUuid('programa');
         Route::get('catalogo-publico/modulos/{modulo}', [InicioApiController::class, 'detalleModulo'])->whereUuid('modulo');
+
+        Route::get('modulos/{modulo}/temario', [TemarioApiController::class, 'ver'])->whereUuid('modulo');
+        Route::middleware('rol:administrador,docente')->group(function () {
+            Route::post('modulos/{modulo}/temario', [TemarioApiController::class, 'subir'])->whereUuid('modulo');
+            Route::delete('modulos/{modulo}/temario', [TemarioApiController::class, 'quitar'])->whereUuid('modulo');
+        });
 
         Route::get('calendario', [MisClasesApiController::class, 'calendario'])->middleware('rol:docente,estudiante');
         Route::middleware('rol:docente')->group(function () {

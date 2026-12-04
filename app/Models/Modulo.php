@@ -24,6 +24,7 @@ class Modulo extends Model
         'descripcion',
         'prerrequisito',
         'pdf_temario_url',
+        'temario_archivo',
     ];
 
     protected function casts(): array
@@ -38,6 +39,12 @@ class Modulo extends Model
     public function scopeVisibleParaCrm(Builder $consulta): Builder
     {
         return $consulta->where('estado_comercial', EstadoComercial::Abierto->value);
+    }
+
+    /** Dirección con la que se abre el temario: el archivo subido o el enlace indicado (028 RF-08). */
+    public function temarioUrl(): ?string
+    {
+        return $this->temario_archivo ? url("/api/panel/modulos/{$this->id}/temario") : $this->pdf_temario_url;
     }
 
     public function programas(): BelongsToMany

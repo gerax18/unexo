@@ -16,6 +16,7 @@ use App\Models\Modulo;
 use App\Models\Programa;
 use App\Services\CatalogoConsultaService;
 use App\Services\OrdenModulosService;
+use App\Services\TemarioService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -125,9 +126,9 @@ class CatalogoApiController extends Controller
         return new ModuloPanelResource($modulo);
     }
 
-    public function guardarModulo(StoreModuloRequest $request): JsonResponse
+    public function guardarModulo(StoreModuloRequest $request, TemarioService $temarios): JsonResponse
     {
-        $modulo = Modulo::create($request->validated());
+        $modulo = $this->guardarConTemario($temarios, new Modulo, $request);
 
         return response()->json([
             'modulo' => new ModuloPanelResource($modulo),
@@ -135,14 +136,24 @@ class CatalogoApiController extends Controller
         ], 201);
     }
 
-    public function actualizarModulo(UpdateModuloRequest $request, Modulo $modulo): JsonResponse
+    public function actualizarModulo(UpdateModuloRequest $request, Modulo $modulo, TemarioService $temarios): JsonResponse
     {
-        $modulo->update($request->validated());
+        $this->guardarConTemario($temarios, $modulo, $request);
 
         return response()->json([
             'modulo' => new ModuloPanelResource($modulo->fresh()),
             'mensaje' => 'Módulo actualizado correctamente.',
         ]);
+    }
+
+    private function guardarConTemario(TemarioService $temarios, Modulo $modulo, StoreModuloRequest $request): Modulo
+    {
+        return $temarios->guardar(
+            $modulo,
+            $request->safe()->except(['temario', 'quitar_temario']),
+            $request->file('temario'),
+            $request->boolean('quitar_temario'),
+        );
     }
 
     public function opciones(Request $request): JsonResponse

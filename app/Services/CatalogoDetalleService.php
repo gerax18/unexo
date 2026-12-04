@@ -24,7 +24,10 @@ class CatalogoDetalleService
 
     private const DATOS_DE_GRUPO = ['modulo', 'cohorte', 'docente', 'aula', 'horarios'];
 
-    public function __construct(private readonly CatalogoPropioService $propio) {}
+    public function __construct(
+        private readonly CatalogoPropioService $propio,
+        private readonly TemarioService $temarios,
+    ) {}
 
     public function programa(Programa $programa, User $usuario): array
     {
@@ -67,10 +70,10 @@ class CatalogoDetalleService
             'duracion_total_horas' => (int) $modulos->sum('duracion_horas'),
             'pendiente_pago' => $pendiente,
             'ediciones' => $ediciones,
-            'modulos' => $modulos->map(function (Modulo $modulo) use ($grupos): array {
+            'modulos' => $modulos->map(function (Modulo $modulo) use ($grupos, $usuario): array {
                 $suyos = $grupos->where('modulo_id', $modulo->id)->values();
 
-                return $this->datosDeModulo($modulo) + [
+                return $this->datosDeModulo($modulo, $usuario) + [
                     'propio' => $suyos->isNotEmpty(),
                     'grupos' => $suyos->map(fn (array $g) => $g['recurso'])->all(),
                 ];
@@ -96,13 +99,13 @@ class CatalogoDetalleService
             $pendiente = $this->propio->pendientesDePago($matriculas)['modulos']->contains($modulo->id);
         }
 
-        return $this->datosDeModulo($modulo) + [
+        return $this->datosDeModulo($modulo, $usuario) + [
             'pendiente_pago' => $pendiente,
             'grupos' => $grupos->values()->all(),
         ];
     }
 
-    private function datosDeModulo(Modulo $modulo): array
+    private function datosDeModulo(Modulo $modulo, User $usuario): array
     {
         return [
             'id' => $modulo->id,
@@ -111,7 +114,10 @@ class CatalogoDetalleService
             'descripcion' => $modulo->descripcion,
             'prerrequisito' => $modulo->prerrequisito,
             'duracion_horas' => $modulo->duracion_horas,
-            'pdf_temario_url' => $modulo->pdf_temario_url,
+            'temario_url' => $modulo->temarioUrl(),
+            'tiene_temario' => $modulo->temarioUrl() !== null,
+            // El Administrador lo cambia en el formulario del módulo (028 RF-01, RF-03).
+            'puede_editar_temario' => $usuario->rol === Rol::Docente && $this->temarios->puedeEditar($modulo, $usuario),
         ];
     }
 
