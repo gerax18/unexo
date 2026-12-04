@@ -32,6 +32,7 @@ export default function ProgramaDetalle() {
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
     const [porQuitar, setPorQuitar] = useState(null);
+    const [agregando, setAgregando] = useState(false);
     // La caja guarda lo escrito; la lista cambia recién al buscar.
     const [texto, setTexto] = useState('');
     const [filtros, setFiltros] = useState({ busqueda: '', estado: '' });
@@ -39,6 +40,8 @@ export default function ProgramaDetalle() {
     const modulosVisibles = filtrarPlan(plan, filtros);
     const paginaModulos = usePaginaLocal(modulosVisibles, id);
     const filtrado = Boolean(filtros.busqueda || filtros.estado);
+    // Sin módulos no hay nada que ver: el selector aparece ya abierto.
+    const panelAbierto = agregando || plan.length === 0;
 
     const cambiarFiltros = (cambio) => {
         setFiltros((f) => ({ ...f, ...cambio }));
@@ -99,6 +102,8 @@ export default function ProgramaDetalle() {
 
     async function agregar() {
         const posicion = plan.length + 1;
+        // El panel sigue abierto aunque este sea el primer módulo.
+        setAgregando(true);
         const hecho = await operarPlan(() => cliente.post(`/catalogo/programas/${id}/modulos`, { modulo_id: aAgregar }));
         setAAgregar('');
 
@@ -116,6 +121,12 @@ export default function ProgramaDetalle() {
         operarPlan(() => cliente.delete(`/catalogo/programas/${id}/modulos/${modulo.id}`));
     }
 
+    const botonCerrar = plan.length > 0 && (
+        <button type="button" onClick={() => setAgregando(false)} className="btn btn-secundario sm:ml-auto">
+            Cerrar
+        </button>
+    );
+
     if (cargando) return <Cargador texto="Cargando" />;
     if (!programa) {
         return (
@@ -132,6 +143,7 @@ export default function ProgramaDetalle() {
             <EncabezadoPagina
                 volverA="/programas"
                 volverTexto="Volver a programas"
+                accionesQueBajan
                 titulo={programa.nombre}
                 extraTitulo={
                     <span
@@ -158,22 +170,23 @@ export default function ProgramaDetalle() {
                         {programa.descripcion && <span className="mt-1 block max-w-md text-sm">{programa.descripcion}</span>}
                     </>
                 }
+                acciones={
+                    <>
+                        <Link to={`/cohortes/nueva?programa_id=${programa.id}`} className="btn btn-primario min-h-9! text-xs">
+                            <Icono nombre="mas" className="h-4 w-4" />
+                            Nueva edición de este programa
+                        </Link>
+                        <Link to={`/reportes?r=ediciones&programa_id=${programa.id}`} className="btn btn-secundario min-h-9! text-xs">
+                            <Icono nombre="reportes" className="h-4 w-4" />
+                            Ver sus ediciones
+                        </Link>
+                        <Link to={`/programas/${programa.id}`} className="btn btn-secundario min-h-9! text-xs">
+                            <Icono nombre="editar" className="h-4 w-4" />
+                            Editar
+                        </Link>
+                    </>
+                }
             />
-
-            <div className="superficie -mt-2 mb-6 flex flex-wrap items-center justify-end gap-3 rounded-2xl p-4 shadow-sm">
-                <Link to={`/cohortes/nueva?programa_id=${programa.id}`} className="btn btn-primario min-h-9! text-xs">
-                    <Icono nombre="mas" className="h-4 w-4" />
-                    Nueva edición de este programa
-                </Link>
-                <Link to={`/reportes?r=ediciones&programa_id=${programa.id}`} className="btn btn-secundario min-h-9! text-xs">
-                    <Icono nombre="reportes" className="h-4 w-4" />
-                    Ver sus ediciones
-                </Link>
-                <Link to={`/programas/${programa.id}`} className="btn btn-secundario min-h-9! text-xs">
-                    <Icono nombre="editar" className="h-4 w-4" />
-                    Editar
-                </Link>
-            </div>
 
             {aviso && (
                 <AvisoError className="my-4">
@@ -181,10 +194,81 @@ export default function ProgramaDetalle() {
                 </AvisoError>
             )}
 
-            <div className="mb-3 flex items-center gap-2">
-                <h2 className="text-xl font-bold">Módulos del programa (en orden)</h2>
-                <Ayuda sobre="el plan de estudio" texto={AYUDAS.planDeEstudio} />
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                    <h2 className="text-xl font-bold">Módulos del programa (en orden)</h2>
+                    <Ayuda sobre="el plan de estudio" texto={AYUDAS.planDeEstudio} />
+                </div>
+                {plan.length > 0 && (
+                    <button
+                        type="button"
+                        aria-expanded={panelAbierto}
+                        aria-controls="agregar-modulo"
+                        onClick={() => setAgregando(true)}
+                        className="btn btn-secundario min-h-9! text-xs"
+                    >
+                        <Icono nombre="mas" className="h-4 w-4" />
+                        Agregar módulo
+                    </button>
+                )}
             </div>
+
+            {panelAbierto && (
+                <div
+                    id="agregar-modulo"
+                    className="mb-4 rounded-xl border border-(--color-borde) bg-(--color-superficie-cabecera) p-5"
+                >
+                    {opciones.modulos_disponibles.length === 0 ? (
+                        <div className="flex flex-wrap items-center gap-2 text-sm text-(--color-texto-suave)">
+                            <Icono nombre="alerta" className="h-5 w-5 text-(--color-aviso)" />
+                            <span>No quedan módulos por agregar.</span>
+                            <Link to="/modulos/nuevo" className="font-medium text-(--color-acento) hover:underline">
+                                Crear un módulo nuevo
+                            </Link>
+                            {botonCerrar}
+                        </div>
+                    ) : (
+                        <>
+                            <div className="flex flex-col gap-3 sm:flex-row">
+                                <div className="campo-caja max-w-lg flex-1">
+                                    <SelectorBuscable
+                                        tipo="modulos"
+                                        filtros={{ sin_programa: id }}
+                                        aria-label="Módulo a agregar"
+                                        valor={aAgregar}
+                                        opciones={opciones.modulos_disponibles}
+                                        texto={(m) => `${m.codigo} • ${m.nombre}`}
+                                        placeholder="Elige un módulo para agregar…"
+                                        onElegir={(valor) => setAAgregar(valor)}
+                                    />
+                                    <Icono nombre="chevron" className="campo-flecha" />
+                                </div>
+                                <button
+                                    type="button"
+                                    disabled={!aAgregar}
+                                    onClick={agregar}
+                                    className="btn btn-primario"
+                                >
+                                    <Icono nombre="mas" className="h-4 w-4" />
+                                    Agregar al final
+                                </button>
+                                {botonCerrar}
+                            </div>
+                            {!aAgregar && (
+                                <p className="mt-2 text-xs text-(--color-texto-suave)">
+                                    Elige un módulo para activar el botón.
+                                </p>
+                            )}
+                            {opciones.modulos_disponibles_total > limiteSelect && (
+                                <p className="mt-2 text-xs text-(--color-aviso)">
+                                    Se muestran los primeros {opciones.modulos_disponibles.length} de{' '}
+                                    {opciones.modulos_disponibles_total} módulos disponibles. Escribe para buscar los demás.
+                                </p>
+                            )}
+                        </>
+                    )}
+                </div>
+            )}
 
             {plan.length > 0 && (
                 <BarraHerramientas
@@ -222,7 +306,7 @@ export default function ProgramaDetalle() {
                         filtrado: plan.length > 0,
                         quitar: quitarFiltros,
                         titulo: 'Este programa todavía no tiene módulos',
-                        descripcion: 'Agrega módulos desde el selector inferior para armar el plan de estudios.',
+                        descripcion: 'Agrega módulos desde el selector de arriba para armar el plan de estudios.',
                     })}
                 >
                     {paginaModulos.visibles.map((m) => {
@@ -301,57 +385,6 @@ export default function ProgramaDetalle() {
                     cambiarTamano={paginaModulos.cambiarTamano}
                     sustantivo="módulos"
                 />
-            </div>
-
-            <h2 className="mb-3 text-xl font-bold">Agregar un módulo</h2>
-            <div className="rounded-xl border border-(--color-borde) bg-(--color-superficie-cabecera) p-5">
-                {opciones.modulos_disponibles.length === 0 ? (
-                    <div className="flex flex-wrap items-center gap-2 text-sm text-(--color-texto-suave)">
-                        <Icono nombre="alerta" className="h-5 w-5 text-(--color-aviso)" />
-                        <span>No quedan módulos por agregar.</span>
-                        <Link to="/modulos/nuevo" className="font-medium text-(--color-acento) hover:underline">
-                            Crear un módulo nuevo
-                        </Link>
-                    </div>
-                ) : (
-                    <>
-                        <div className="flex flex-col gap-3 sm:flex-row">
-                            <div className="campo-caja max-w-lg flex-1">
-                                <SelectorBuscable
-                                    tipo="modulos"
-                                    filtros={{ sin_programa: id }}
-                                    aria-label="Módulo a agregar"
-                                    valor={aAgregar}
-                                    opciones={opciones.modulos_disponibles}
-                                    texto={(m) => `${m.codigo} • ${m.nombre}`}
-                                    placeholder="Elige un módulo para agregar…"
-                                    onElegir={(valor) => setAAgregar(valor)}
-                                />
-                                <Icono nombre="chevron" className="campo-flecha" />
-                            </div>
-                            <button
-                                type="button"
-                                disabled={!aAgregar}
-                                onClick={agregar}
-                                className="btn btn-primario"
-                            >
-                                <Icono nombre="mas" className="h-4 w-4" />
-                                Agregar al final
-                            </button>
-                        </div>
-                        {!aAgregar && (
-                            <p className="mt-2 text-xs text-(--color-texto-suave)">
-                                Elige un módulo para activar el botón.
-                            </p>
-                        )}
-                        {opciones.modulos_disponibles_total > limiteSelect && (
-                            <p className="mt-2 text-xs text-(--color-aviso)">
-                                Se muestran los primeros {opciones.modulos_disponibles.length} de{' '}
-                                {opciones.modulos_disponibles_total} módulos disponibles. Escribe para buscar los demás.
-                            </p>
-                        )}
-                    </>
-                )}
             </div>
 
             <DialogoConfirmacion
