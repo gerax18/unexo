@@ -13,8 +13,10 @@ import Icono from '../../componentes/Icono';
 import Insignia from '../../componentes/Insignia';
 import Paginacion from '../../componentes/Paginacion';
 import RangoDeFechas from '../../componentes/RangoDeFechas';
+import SelectorBuscable from '../../componentes/SelectorBuscable';
 import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
+import vacioDeLista from '../../componentes/vacioDeLista';
 import usePaginaLocal from '../../hooks/usePaginaLocal';
 import { PERIODOS, periodoAplicado, rangoDePeriodo } from '../../lib/fechas';
 import { graficoDe } from '../../lib/graficoDeReporte';
@@ -99,7 +101,7 @@ const ETIQUETA_ESTADO = {
     cancelado: 'Cancelado',
 };
 
-const claseLista = `${claseControl} min-h-9! w-auto! max-w-full sm:max-w-72! rounded-full! py-1! text-sm`;
+const claseLista = `${claseControl} min-h-9! w-64! max-w-full rounded-full! py-1! text-sm text-ellipsis`;
 
 /** El total y las descargas usan todas las filas: solo se pagina lo que se ve. */
 function SeccionReporte({ clave, seccion, avisoSinDatos }) {
@@ -429,20 +431,16 @@ export default function Reportes() {
                     )}
                     {listas.map((l) => (
                         <div key={l.campo} className="max-w-full">
-                            <select
+                            <SelectorBuscable
                                 aria-label={l.etiqueta}
                                 aria-invalid={errores[l.campo] ? true : undefined}
                                 className={claseLista}
-                                value={filtro(l.campo)}
-                                onChange={(e) => filtrar(l.campo, e.target.value)}
-                            >
-                                <option value="">{l.todos}</option>
-                                {l.opciones.map(([valor, etiqueta]) => (
-                                    <option key={valor} value={valor}>
-                                        {etiqueta}
-                                    </option>
-                                ))}
-                            </select>
+                                valor={filtro(l.campo)}
+                                opciones={l.opciones.map(([id, etiqueta]) => ({ id, etiqueta }))}
+                                texto={(o) => o.etiqueta}
+                                vacio={l.todos}
+                                onElegir={(id) => filtrar(l.campo, id)}
+                            />
                             {errorDe(l.campo)}
                         </div>
                     ))}
@@ -513,22 +511,26 @@ export default function Reportes() {
 
             {!cargando && reporte && (
                 <div aria-live="polite" className="space-y-4">
-                    <p className="text-sm text-(--color-texto-suave)">
-                        {reporte.totales.map((t, i) => (
-                            <span key={t.etiqueta}>
-                                {i > 0 && ' · '}
-                                {t.etiqueta}: <strong className="text-(--color-texto) tabular-nums">{t.valor}</strong>
-                            </span>
-                        ))}
-                    </p>
-
-                    {reporte.sin_datos && (
-                        <div
-                            role="status"
-                            className="rounded-xl border border-[color-mix(in_srgb,var(--color-aviso)_35%,transparent)] bg-(--color-aviso-fondo) px-5 py-4 text-sm font-medium text-(--color-aviso)"
-                        >
-                            {reporte.aviso_sin_datos}
-                        </div>
+                    {reporte.sin_datos ? (
+                        <TablaDatos
+                            vacio
+                            vacioIcono="reportes"
+                            {...vacioDeLista({
+                                filtrado: query !== '',
+                                quitar: quitarFiltros,
+                                titulo: 'Todavía no hay registros',
+                                descripcion: 'El reporte se llenará cuando existan datos.',
+                            })}
+                        />
+                    ) : (
+                        <p className="text-sm text-(--color-texto-suave)">
+                            {reporte.totales.map((t, i) => (
+                                <span key={t.etiqueta}>
+                                    {i > 0 && ' · '}
+                                    {t.etiqueta}: <strong className="text-(--color-texto) tabular-nums">{t.valor}</strong>
+                                </span>
+                            ))}
+                        </p>
                     )}
 
                     {grafico && <BarrasRanking {...grafico} />}

@@ -1,10 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import cliente from '../api/cliente';
+import { coincidencias } from '../lib/coincidencias';
 
 /**
  * Lista desplegable en la que se puede escribir. Al abrirla muestra `opciones`;
  * al escribir busca en el servidor, así encuentra también lo que no vino en la carga.
+ * Sin `tipo`, `opciones` ya es la lista completa y se busca dentro de ella.
  */
 export default function SelectorBuscable({
     tipo,
@@ -34,12 +36,12 @@ export default function SelectorBuscable({
     const termino = escrito.trim();
     const parametros = JSON.stringify(filtros);
 
-    const lista = termino ? (halladas ?? []) : opciones;
+    const lista = !tipo ? coincidencias(opciones, termino, texto) : termino ? (halladas ?? []) : opciones;
     const filas = [...(vacio && !termino ? [{ id: '', vacio: true }] : []), ...lista];
     const rotulo = (o) => (o.vacio ? vacio : texto(o));
 
     useEffect(() => {
-        if (!termino) {
+        if (!termino || !tipo) {
             setHalladas(null);
             setBuscando(false);
             return undefined;
@@ -71,7 +73,7 @@ export default function SelectorBuscable({
 
     // Un valor ya guardado puede no venir entre las primeras opciones.
     useEffect(() => {
-        if (!valor || elegida) return;
+        if (!valor || elegida || !tipo) return;
         cliente
             .get(`/opciones/${tipo}`, { params: { id: valor } })
             .then(({ data }) => setRecordada(data.data[0] ?? null))

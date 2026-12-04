@@ -42,11 +42,25 @@ class FiltrosReporteEstudiantesCrmRequest extends FiltrosReporteRequest
         return $propios + parent::messages();
     }
 
+    /** Cada lista se limita por lo elegido en las otras (025 RF-19); "estado" son botones fijos. */
     public function datosFormulario(): array
     {
+        $elegido = fn (string $filtro) => is_string($valor = $this->input($filtro)) && $valor !== '' ? $valor : null;
+        $relacionados = array_diff_key(self::COLUMNAS, ['estado' => null]);
+
         $opciones = [];
         foreach (self::COLUMNAS as $filtro => $columna) {
-            $opciones[self::LISTAS[$filtro]] = ClienteCrm::whereNotNull($columna)->distinct()->orderBy($columna)->pluck($columna)
+            $consulta = ClienteCrm::whereNotNull($columna);
+            if (isset($relacionados[$filtro])) {
+                foreach (array_diff_key($relacionados, [$filtro => null]) as $otro => $suColumna) {
+                    if ($valor = $elegido($otro)) {
+                        $consulta->where($suColumna, $valor);
+                    }
+                }
+            }
+            // Lo ya elegido se conserva aunque la combinación no exista.
+            $opciones[self::LISTAS[$filtro]] = $consulta->distinct()->pluck($columna)
+                ->push($elegido($filtro))->filter()->unique()->sort()->values()
                 ->map(fn (string $valor) => ['value' => $valor, 'label' => $valor])->all();
         }
 
