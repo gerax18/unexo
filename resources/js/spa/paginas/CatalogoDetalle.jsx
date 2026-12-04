@@ -107,18 +107,18 @@ function Modulos({ modulos, rol }) {
 
     return (
         <section aria-labelledby="titulo-modulos">
-            <h2 id="titulo-modulos" className="mb-3 text-xl font-bold">
+            <h2 id="titulo-modulos" className="mb-2 text-base font-semibold">
                 Módulos
             </h2>
             {modulos.length === 0 ? (
-                <p className="superficie rounded-xl p-6 text-sm text-(--color-texto-suave) shadow-sm">
+                <p className="superficie rounded-xl p-4 text-sm text-(--color-texto-suave) shadow-sm">
                     Sin módulos abiertos por ahora.
                 </p>
             ) : (
                 <div className="superficie divide-y divide-(--color-borde) overflow-hidden rounded-xl shadow-sm">
                     {modulos.map((m, indice) => (
                         <details key={m.id} className="group">
-                            <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 transition-colors select-none hover:bg-(--color-superficie-2)/60 [&::-webkit-details-marker]:hidden">
+                            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5 transition-colors select-none hover:bg-(--color-superficie-2)/60 [&::-webkit-details-marker]:hidden">
                                 <Icono
                                     nombre="chevron"
                                     className="h-4 w-4 shrink-0 text-(--color-acento) transition-transform group-open:rotate-180"
@@ -136,7 +136,7 @@ function Modulos({ modulos, rol }) {
                                     </span>
                                 )}
                             </summary>
-                            <div className="border-t border-(--color-borde) px-5 py-4">
+                            <div className="border-t border-(--color-borde) px-4 py-3">
                                 <InformacionDeModulo modulo={m} grupos={m.grupos ?? []} rol={rol} />
                             </div>
                         </details>
@@ -173,7 +173,7 @@ export default function CatalogoDetalle({ tipo }) {
     }, [tipo, id]);
 
     const volver = (
-        <div className="mb-4">
+        <div className="mb-3">
             <Link
                 to={busqueda ? `/catalogo?${busqueda}` : '/catalogo'}
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-(--color-texto-suave) no-underline transition-colors hover:text-(--color-acento)"
@@ -187,7 +187,7 @@ export default function CatalogoDetalle({ tipo }) {
     // `datos` puede ser todavía el del elemento anterior al cambiar de dirección.
     if (aviso || !datos || datos.id !== id) {
         return (
-            <section>
+            <section className="mx-auto max-w-4xl">
                 {volver}
                 {aviso ? <AvisoError>{aviso}</AvisoError> : <Cargador texto="Cargando" />}
             </section>
@@ -196,85 +196,97 @@ export default function CatalogoDetalle({ tipo }) {
 
     const esPrograma = tipo === 'programa';
     const ediciones = datos.ediciones ?? [];
+    const horas = esPrograma ? datos.duracion_total_horas : datos.duracion_horas;
+    const ficha = [
+        ['Precio', datos.precio != null && bolivianos(datos.precio)],
+        ['Certificación', datos.certificado],
+        ['Duración', horas > 0 && `${horas} horas`],
+    ].filter(([, valor]) => valor);
 
     return (
-        <section>
+        <section className="mx-auto max-w-4xl">
             {volver}
 
-            <div className="superficie mb-8 overflow-hidden rounded-xl shadow-sm">
-                <PortadaCatalogo id={datos.id} imagen={datos.imagen_portada_url} className="h-28" />
-                <div className="p-6">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div>
+            <div className="superficie mb-5 rounded-xl p-4 shadow-sm">
+                <div className="flex flex-wrap items-center gap-3">
+                    <div className="w-14 shrink-0 overflow-hidden rounded-lg">
+                        <PortadaCatalogo id={datos.id} imagen={datos.imagen_portada_url} className="h-14" />
+                    </div>
+                    <div className="min-w-[200px] flex-1">
+                        <h1 className="text-xl font-bold tracking-tight">{datos.nombre}</h1>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
                             <span className="font-mono text-xs font-bold text-(--color-acento)">
                                 {datos.codigo}
                                 {datos.version ? ` · v${datos.version}` : ''}
                             </span>
-                            <h1 className="mt-1 text-3xl font-extrabold tracking-tight">{datos.nombre}</h1>
-                            <div className="mt-2">
-                                <EstadoDeCatalogo pendientePago={datos.pendiente_pago} />
-                            </div>
+                            <EstadoDeCatalogo pendientePago={datos.pendiente_pago} />
                         </div>
-                        {esAdmin && (
-                            <div className="flex flex-wrap gap-2">
-                                {esPrograma ? (
-                                    <>
-                                        <Link to={`/cohortes/nueva?programa_id=${datos.id}`} className="btn btn-primario">
-                                            <Icono nombre="mas" className="h-4 w-4" />
-                                            Nueva edición
-                                        </Link>
-                                        <Link to={`/programas/${datos.id}/ver`} className="btn btn-secundario">
-                                            Gestionar
-                                        </Link>
-                                    </>
-                                ) : (
-                                    <Link to={`/grupos/nuevo?modulo_id=${datos.id}`} className="btn btn-primario">
-                                        <Icono nombre="mas" className="h-4 w-4" />
-                                        Aperturar grupo
-                                    </Link>
-                                )}
-                            </div>
-                        )}
                     </div>
-
-                    {esPrograma && (
-                        <>
-                            {datos.descripcion && <p className="mt-4 text-sm leading-relaxed">{datos.descripcion}</p>}
-                            <dl className="mt-5 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
-                                <Dato rotulo="Precio">{datos.precio != null && bolivianos(datos.precio)}</Dato>
-                                <Dato rotulo="Certificación">{datos.certificado}</Dato>
-                                <Dato rotulo="Duración">
-                                    {datos.duracion_total_horas > 0 && `${datos.duracion_total_horas} horas`}
-                                </Dato>
-                                <Dato rotulo={esAdmin ? 'Ediciones vigentes' : 'Tu edición'} className="sm:col-span-3">
-                                    {ediciones.length === 0
-                                        ? esAdmin
-                                            ? 'Sin edición vigente'
-                                            : 'Sin edición asignada'
-                                        : ediciones.map((e) => (
-                                              <span key={e.id} className="mb-1.5 flex flex-wrap items-center gap-2">
-                                                  <span className="font-medium">{e.nombre}</span>
-                                                  <EstadoDeCatalogo estado={e.estado_label} />
-                                                  <span className="text-(--color-texto-suave)">
-                                                      Inicia: {formatoFecha(e.fecha_inicio)}
-                                                  </span>
-                                              </span>
-                                          ))}
-                                </Dato>
-                            </dl>
-                        </>
-                    )}
-
-                    {!esPrograma && datos.duracion_horas > 0 && (
-                        <p className="mt-3 text-sm text-(--color-texto-suave)">Duración: {datos.duracion_horas} horas</p>
+                    {esAdmin && (
+                        <div className="flex flex-wrap gap-2">
+                            {esPrograma ? (
+                                <>
+                                    <Link to={`/cohortes/nueva?programa_id=${datos.id}`} className="btn btn-primario min-h-9! text-xs">
+                                        <Icono nombre="mas" className="h-4 w-4" />
+                                        Nueva edición
+                                    </Link>
+                                    <Link to={`/programas/${datos.id}/ver`} className="btn btn-secundario min-h-9! text-xs">
+                                        Gestionar
+                                    </Link>
+                                </>
+                            ) : (
+                                <Link to={`/grupos/nuevo?modulo_id=${datos.id}`} className="btn btn-primario min-h-9! text-xs">
+                                    <Icono nombre="mas" className="h-4 w-4" />
+                                    Aperturar grupo
+                                </Link>
+                            )}
+                        </div>
                     )}
                 </div>
+
+                {esPrograma && datos.descripcion && (
+                    <p className="mt-3 text-sm text-(--color-texto-suave)">{datos.descripcion}</p>
+                )}
+
+                {(ficha.length > 0 || esPrograma) && (
+                    <div className="mt-3 space-y-2 border-t border-(--color-borde) pt-3 text-sm">
+                        {ficha.length > 0 && (
+                            <dl className="flex flex-wrap gap-x-6 gap-y-1">
+                                {ficha.map(([rotulo, valor]) => (
+                                    <div key={rotulo} className="flex gap-1.5">
+                                        <dt className="text-(--color-texto-suave)">{rotulo}:</dt>
+                                        <dd className="font-medium">{valor}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        )}
+                        {esPrograma &&
+                            (ediciones.length === 0 ? (
+                                <p className="text-(--color-texto-suave)">
+                                    {esAdmin ? 'Sin edición vigente' : 'Sin edición asignada'}
+                                </p>
+                            ) : (
+                                ediciones.map((e) => (
+                                    <p key={e.id} className="flex flex-wrap items-center gap-2">
+                                        <span className="text-(--color-texto-suave)">
+                                            {esAdmin ? 'Edición vigente:' : 'Tu edición:'}
+                                        </span>
+                                        <span className="font-medium">{e.nombre}</span>
+                                        <EstadoDeCatalogo estado={e.estado_label} />
+                                        <span className="text-(--color-texto-suave)">
+                                            Inicia: {formatoFecha(e.fecha_inicio)}
+                                        </span>
+                                    </p>
+                                ))
+                            ))}
+                    </div>
+                )}
             </div>
 
             {esPrograma ? (
                 <Modulos key={datos.id} modulos={datos.modulos} rol={rol} />
             ) : (
-                <div className="superficie rounded-xl p-6 shadow-sm">
+                <div className="superficie rounded-xl p-4 shadow-sm">
                     <InformacionDeModulo modulo={datos} grupos={datos.grupos} rol={rol} />
                     {datos.grupos.length === 0 && esAdmin && (
                         <p className="mt-4 text-sm text-(--color-texto-suave)">Sin grupo abierto.</p>
