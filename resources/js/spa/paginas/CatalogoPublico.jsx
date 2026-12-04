@@ -102,7 +102,6 @@ export default function CatalogoPublico() {
     }
 
     const elementos = elementosDelCatalogo(datos);
-    const cuantos = (tipo) => elementos.filter((e) => e.tipo === tipo).length;
     const filtrados = ordenarElementos(
         elementos.filter((e) => tab === 'todos' || e.tipo === (tab === 'programas' ? 'programa' : 'modulo')),
         orden,
@@ -141,9 +140,9 @@ export default function CatalogoPublico() {
             <BarraHerramientas
                 etiquetaPildoras="Ver"
                 pildoras={[
-                    { valor: 'programas', etiqueta: `Programas (${cuantos('programa')})` },
-                    { valor: 'modulos', etiqueta: `Módulos (${cuantos('modulo')})` },
-                    { valor: 'todos', etiqueta: `Ver Todos (${elementos.length})` },
+                    { valor: 'programas', etiqueta: 'Programas' },
+                    { valor: 'modulos', etiqueta: 'Módulos' },
+                    { valor: 'todos', etiqueta: 'Todos' },
                 ]}
                 pildoraActiva={tab}
                 alSeleccionarPildora={(valor) => cambiar({ tab: valor })}

@@ -95,14 +95,6 @@ export default function MisClases({ modo }) {
     const pendientes = datos?.pendientes_de_pago ?? [];
     const faseActual = parametros.get('fase') ?? '';
 
-    const pildoras = FASES.map((f) => {
-        const count = f.valor === '' ? datos?.total : datos?.conteo?.[f.valor];
-        return {
-            valor: f.valor,
-            etiqueta: count != null ? `${f.etiqueta} (${count})` : f.etiqueta,
-        };
-    });
-
     return (
         <section>
             <EncabezadoPagina
@@ -178,7 +170,7 @@ export default function MisClases({ modo }) {
             {!cargando && tieneBase && (
                 <BarraHerramientas
                     etiquetaPildoras="Fase"
-                    pildoras={pildoras}
+                    pildoras={FASES}
                     pildoraActiva={faseActual}
                     alSeleccionarPildora={(val) => cambiar('fase', val)}
                     busqueda={busqueda}
