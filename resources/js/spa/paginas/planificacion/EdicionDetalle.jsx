@@ -2,18 +2,23 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
 import AvisoError from '../../componentes/AvisoError';
+import BarraHerramientas from '../../componentes/BarraHerramientas';
 import BotonAccion from '../../componentes/BotonAccion';
 import Campo, { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import Insignia, { tonoEstado } from '../../componentes/Insignia';
+import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
+import vacioDeLista from '../../componentes/vacioDeLista';
+import usePaginaLocal from '../../hooks/usePaginaLocal';
 import { formatoFecha, semanasEntre } from '../../lib/fechas';
 import SelectorBuscable from '../../componentes/SelectorBuscable';
 import Ayuda from '../../componentes/Ayuda';
 import { AYUDAS } from '../../lib/ayudas';
+import { FASES, ORDENES, ordenarYFiltrarGrupos } from '../../lib/gruposDeEdicion';
 
 const VACIO = { programa_id: '', nombre: '', fecha_inicio: '', fecha_fin: '', estado: 'programado' };
 
@@ -37,6 +42,21 @@ export default function EdicionDetalle() {
     const [aviso, setAviso] = useState(null);
     const [cargando, setCargando] = useState(true);
     const [enviando, setEnviando] = useState(false);
+    // La caja guarda lo escrito; la lista cambia recién al buscar.
+    const [texto, setTexto] = useState('');
+    const [vista, setVista] = useState({ busqueda: '', fase: '', orden: '' });
+    const gruposVisibles = ordenarYFiltrarGrupos(cohorte?.grupos ?? [], vista);
+    const paginaGrupos = usePaginaLocal(gruposVisibles, id);
+
+    const cambiarVista = (cambio) => {
+        setVista((v) => ({ ...v, ...cambio }));
+        paginaGrupos.irAPagina(1);
+    };
+
+    const quitarFiltros = () => {
+        setTexto('');
+        cambiarVista({ busqueda: '', fase: '' });
+    };
 
     const cargar = useCallback(async () => {
         try {
@@ -291,28 +311,28 @@ export default function EdicionDetalle() {
                 </AvisoError>
             )}
 
-            <div className="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                <div>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <h1 className="text-3xl font-bold tracking-tight">{cohorte.nombre}</h1>
-                        <Insignia tono={tonoEstado(cohorte.estado)}>{cohorte.estado_label}</Insignia>
-                    </div>
-                    <p className="mt-1 text-sm text-(--color-texto-suave)">
-                        Programa: <span className="font-semibold text-(--color-texto)">{cohorte.programa?.nombre}</span>{' '}
-                        (v{cohorte.programa?.version})
-                        {cohorte.programa?.codigo && (
-                            <>
-                                {' '}
-                                · Código:{' '}
-                                <code className="rounded bg-(--color-acento-suave) px-1.5 py-0.5 font-mono text-xs text-(--color-acento)">
-                                    {cohorte.programa.codigo}
-                                </code>
-                            </>
-                        )}
-                    </p>
-                </div>
-
+            <div className="mb-6">
                 <div className="flex flex-wrap items-center gap-3">
+                    <h1 className="text-3xl font-bold tracking-tight">{cohorte.nombre}</h1>
+                    <Insignia tono={tonoEstado(cohorte.estado)}>{cohorte.estado_label}</Insignia>
+                </div>
+                <p className="mt-1 text-sm text-(--color-texto-suave)">
+                    Programa: <span className="font-semibold text-(--color-texto)">{cohorte.programa?.nombre}</span>{' '}
+                    (v{cohorte.programa?.version})
+                    {cohorte.programa?.codigo && (
+                        <>
+                            {' '}
+                            · Código:{' '}
+                            <code className="rounded bg-(--color-acento-suave) px-1.5 py-0.5 font-mono text-xs text-(--color-acento)">
+                                {cohorte.programa.codigo}
+                            </code>
+                        </>
+                    )}
+                </p>
+            </div>
+
+            <div className="superficie mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 shadow-sm">
+                <div className="flex items-center gap-2">
                     <label className="inline-flex items-center gap-2 text-xs font-medium text-(--color-texto-suave)">
                         Estado:
                         <select
@@ -328,7 +348,9 @@ export default function EdicionDetalle() {
                         </select>
                     </label>
                     <Ayuda sobre="el estado de la edición" texto={AYUDAS.estadoDeEdicion} />
+                </div>
 
+                <div className="flex flex-wrap items-center gap-3">
                     <BotonAccion to={`/programas/${cohorte.programa_id}/ver`} icono="programa" className="rounded-lg! px-3.5! py-2!">
                         Ver programa
                     </BotonAccion>
@@ -509,6 +531,27 @@ export default function EdicionDetalle() {
                 </BotonAccion>
             </div>
 
+            {grupos.length > 0 && (
+                <BarraHerramientas
+                    pildoras={FASES}
+                    pildoraActiva={vista.fase}
+                    alSeleccionarPildora={(fase) => cambiarVista({ fase })}
+                    orden={{
+                        opciones: ORDENES.map((o) => ({
+                            etiqueta: o.etiqueta,
+                            parametros: { orden: o.valor },
+                            activa: vista.orden === o.valor,
+                        })),
+                        filtrarVarios: cambiarVista,
+                    }}
+                    busqueda={texto}
+                    placeholder="Buscar grupo, módulo o docente…"
+                    alCambiarBusqueda={setTexto}
+                    alBuscar={(busqueda) => cambiarVista({ busqueda })}
+                    alLimpiarBusqueda={quitarFiltros}
+                />
+            )}
+
             <TablaDatos
                 caption="Grupos operativos de la edición"
                 columnas={[
@@ -519,12 +562,16 @@ export default function EdicionDetalle() {
                     { etiqueta: 'Inscritos' },
                     { etiqueta: 'Acciones', srOnly: true, alinear: 'derecha' },
                 ]}
-                vacio={grupos.length === 0}
+                vacio={gruposVisibles.length === 0}
                 vacioIcono="modulos"
-                vacioTitulo="Todavía no hay grupos aperturados en esta edición"
-                vacioDescripcion="Usa la apertura asistida arriba o añade un grupo manualmente."
+                {...vacioDeLista({
+                    filtrado: grupos.length > 0,
+                    quitar: quitarFiltros,
+                    titulo: 'Todavía no hay grupos aperturados en esta edición',
+                    descripcion: 'Usa la apertura asistida arriba o añade un grupo manualmente.',
+                })}
             >
-                {grupos.map((g) => {
+                {paginaGrupos.visibles.map((g) => {
                     const cubierto = g.cupo_minimo > 0 && (g.inscripciones_count ?? 0) >= g.cupo_minimo;
 
                     return (
@@ -578,6 +625,13 @@ export default function EdicionDetalle() {
                     );
                 })}
             </TablaDatos>
+
+            <Paginacion
+                meta={paginaGrupos.meta}
+                irAPagina={paginaGrupos.irAPagina}
+                cambiarTamano={paginaGrupos.cambiarTamano}
+                sustantivo="grupos"
+            />
         </section>
     );
 }
