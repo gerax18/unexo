@@ -91,7 +91,7 @@ class ConsultaPanelApiTest extends TestCase
         $this->programaPublicable('ABIERTO', 'Programa abierto', EstadoComercial::Abierto);
         $this->programaPublicable('BORRADOR', 'Programa en borrador', EstadoComercial::Borrador);
 
-        $respuesta = $this->actingAs($this->estudiante())
+        $respuesta = $this->actingAs(User::factory()->create(['rol' => \App\Enums\Rol::Administrador]))
             ->getJson('/api/panel/catalogo-publico')
             ->assertOk();
 
@@ -106,7 +106,7 @@ class ConsultaPanelApiTest extends TestCase
         $this->programaPublicable('DATA-01', 'Data Analysis', EstadoComercial::Abierto);
         $this->programaPublicable('CIBER-01', 'Ciberseguridad', EstadoComercial::Abierto);
 
-        $respuesta = $this->actingAs($this->estudiante())
+        $respuesta = $this->actingAs(User::factory()->create(['rol' => \App\Enums\Rol::Administrador]))
             ->getJson('/api/panel/catalogo-publico?q=Data')
             ->assertOk();
 

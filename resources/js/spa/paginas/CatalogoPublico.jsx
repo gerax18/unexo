@@ -9,6 +9,9 @@ import BarraHerramientas from '../componentes/BarraHerramientas';
 import Cargador from '../componentes/Cargador';
 import EncabezadoPagina from '../componentes/EncabezadoPagina';
 import Icono from '../componentes/Icono';
+import Insignia from '../componentes/Insignia';
+import TablaDatos from '../componentes/TablaDatos';
+import vacioDeLista from '../componentes/vacioDeLista';
 import { formatoFecha, gradienteNeonAleatorio } from '../lib/fechas';
 
 function PortadaPrograma({ programa }) {
@@ -75,6 +78,8 @@ function PortadaPrograma({ programa }) {
 export default function CatalogoPublico() {
     const { usuario } = useAuth();
     const esAdmin = usuario?.rol === 'administrador';
+    // El Docente y el Estudiante ven solo lo suyo (spec 026); el servidor no entrega otra cosa.
+    const verbo = usuario?.rol === 'docente' ? 'Dictas' : 'Cursas';
     const [parametros, setParametros] = useSearchParams();
     const tab = parametros.get('tab') ?? 'todos';
     const q = parametros.get('q') ?? '';
@@ -121,8 +126,12 @@ export default function CatalogoPublico() {
         setParametros(siguiente);
     }
 
-    const verProgramas = tab === 'programas' || tab === 'todos';
-    const verModulos = tab === 'modulos' || tab === 'todos';
+    const total = datos.programas.length + datos.modulos.length;
+    const sinLoPropio = !esAdmin && total === 0;
+    // En lo propio, "Ver Todos" no muestra una sección vacía.
+    const visible = (clave, lista) => !sinLoPropio && (tab === clave || (tab === 'todos' && (esAdmin || lista.length > 0)));
+    const verProgramas = visible('programas', datos.programas);
+    const verModulos = visible('modulos', datos.modulos);
 
     const pildoras = [
         { valor: 'programas', etiqueta: `Programas (${datos.programas.length})` },
@@ -133,8 +142,12 @@ export default function CatalogoPublico() {
     return (
         <section>
             <EncabezadoPagina
-                titulo="Catálogo Académico"
-                subtitulo="Oferta abierta de programas y módulos independientes disponibles para inscripción y CRM."
+                titulo={esAdmin ? 'Catálogo Académico' : 'Mis programas y módulos'}
+                subtitulo={
+                    esAdmin
+                        ? 'Oferta abierta de programas y módulos independientes disponibles para inscripción.'
+                        : `Solo lo que ${usuario?.rol === 'docente' ? 'dictas en tus grupos' : 'cursas o ya cursaste'}.`
+                }
                 acciones={
                     esAdmin && (
                         <>
@@ -174,6 +187,19 @@ export default function CatalogoPublico() {
 
             {cargando && <Cargador texto="Cargando" />}
 
+            {!cargando && !aviso && sinLoPropio && (
+                <TablaDatos
+                    vacio
+                    vacioIcono="catalogo"
+                    {...vacioDeLista({
+                        filtrado: q !== '' && datos.hay_propios,
+                        quitar: () => cambiar('q', ''),
+                        titulo: 'Todavía no tienes programas ni módulos',
+                        descripcion: 'Aparecerán aquí cuando tengas una matrícula o un grupo asignado.',
+                    })}
+                />
+            )}
+
             {!cargando && verProgramas && (
                 <section className="mb-12">
                     <div className="mb-5 flex items-center justify-between gap-3">
@@ -210,6 +236,11 @@ export default function CatalogoPublico() {
                                         <PortadaPrograma programa={p} />
 
                                         <div className="flex flex-1 flex-col justify-between p-5">
+                                            {p.pendiente_pago && (
+                                                <div className="mb-3">
+                                                    <Insignia tono="aviso">Pendiente de pago</Insignia>
+                                                </div>
+                                            )}
                                             {p.descripcion && (
                                                 <p className="mb-4 line-clamp-3 text-xs leading-relaxed text-(--color-texto-suave)">
                                                     {p.descripcion}
@@ -219,7 +250,7 @@ export default function CatalogoPublico() {
                                             {proxima ? (
                                                 <div className="mb-4 rounded-lg border border-[color-mix(in_srgb,var(--color-acento)_20%,transparent)] bg-(--color-acento-suave)/70 p-3 text-xs">
                                                     <div className="flex items-center justify-between gap-2 font-semibold">
-                                                        <span className="truncate">Próxima: {proxima.nombre}</span>
+                                                        <span className="truncate">{esAdmin ? 'Próxima' : 'Tu edición'}: {proxima.nombre}</span>
                                                         <span className="shrink-0 rounded bg-(--color-superficie) px-1.5 py-0.5 text-[10px] font-bold text-(--color-acento) uppercase">
                                                             {proxima.estado_label}
                                                         </span>
@@ -234,7 +265,7 @@ export default function CatalogoPublico() {
                                             ) : (
                                                 <div className="mb-4 flex items-center gap-2 rounded-lg border border-(--color-borde) bg-(--color-superficie-cabecera) p-2.5 text-xs text-(--color-texto-suave)">
                                                     <Icono nombre="info" className="h-3.5 w-3.5 shrink-0 opacity-75" />
-                                                    <span>Sin ediciones vigentes programadas.</span>
+                                                    <span>{esAdmin ? 'Sin ediciones vigentes programadas.' : 'Sin edición asignada.'}</span>
                                                 </div>
                                             )}
 
@@ -276,6 +307,7 @@ export default function CatalogoPublico() {
                                                                     {indice + 1}
                                                                 </span>
                                                                 <span className="font-medium">{mod.nombre}</span>
+                                                                {mod.propio && <Insignia tono="exito">{verbo}</Insignia>}
                                                             </div>
                                                             <span className="shrink-0 text-(--color-texto-suave) tabular-nums">
                                                                 {mod.duracion_horas ? `${mod.duracion_horas}h` : ''}
@@ -354,6 +386,11 @@ export default function CatalogoPublico() {
                                         </div>
 
                                         <div className="flex flex-1 flex-col justify-between p-4">
+                                            {m.pendiente_pago && (
+                                                <div className="mb-3">
+                                                    <Insignia tono="aviso">Pendiente de pago</Insignia>
+                                                </div>
+                                            )}
                                             {m.descripcion && (
                                                 <p className="mb-3 line-clamp-2 text-xs leading-relaxed text-(--color-texto-suave)">
                                                     {m.descripcion}
@@ -381,9 +418,11 @@ export default function CatalogoPublico() {
                                             {primerGrupo && (
                                                 <div className="mb-3 rounded-lg border border-[color-mix(in_srgb,var(--color-exito)_30%,transparent)] bg-(--color-exito-fondo) p-2.5 text-xs text-(--color-exito)">
                                                     <div className="flex items-center justify-between gap-2 font-semibold">
-                                                        <span>Grupo abierto: {primerGrupo.nombre}</span>
+                                                        <span>{esAdmin ? 'Grupo abierto' : 'Tu grupo'}: {primerGrupo.nombre}</span>
                                                         <span className="text-[10px] font-bold uppercase">
-                                                            {primerGrupo.modalidad_label}
+                                                            {[!esAdmin && primerGrupo.estado_label, primerGrupo.modalidad_label]
+                                                                .filter(Boolean)
+                                                                .join(' · ')}
                                                         </span>
                                                     </div>
                                                     {primerGrupo.periodo_inicio && (
