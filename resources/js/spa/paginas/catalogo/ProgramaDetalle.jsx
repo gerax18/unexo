@@ -105,7 +105,7 @@ export default function ProgramaDetalle() {
                 }
                 subtitulo={
                     <>
-                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
                             <span className="font-bold text-(--color-acento)">{programa.codigo}</span>
                             {[programa.version && `v${programa.version}`, ...resumenDelPlan(plan)]
                                 .filter(Boolean)
@@ -113,7 +113,7 @@ export default function ProgramaDetalle() {
                                     <span key={dato}>· {dato}</span>
                                 ))}
                         </span>
-                        {programa.descripcion && <span className="mt-1 block max-w-md">{programa.descripcion}</span>}
+                        {programa.descripcion && <span className="mt-1 block max-w-md text-sm">{programa.descripcion}</span>}
                     </>
                 }
                 acciones={
@@ -140,7 +140,7 @@ export default function ProgramaDetalle() {
                 </AvisoError>
             )}
 
-            <h2 className="mb-3 text-lg font-bold">Módulos del programa (en orden)</h2>
+            <h2 className="mb-3 text-xl font-bold">Módulos del programa (en orden)</h2>
 
             <div className="mb-6">
                 <TablaDatos
@@ -166,7 +166,7 @@ export default function ProgramaDetalle() {
                             <td className="px-6 py-4 text-sm font-medium text-(--color-texto-suave) whitespace-nowrap">
                                 {m.codigo}
                             </td>
-                            <td className="px-6 py-4 text-sm font-medium">
+                            <td className="px-6 py-4 text-sm font-semibold">
                                 <Link to={`/modulos/${m.id}`} className="hover:text-(--color-acento) hover:underline">
                                     {m.nombre}
                                 </Link>
@@ -225,7 +225,7 @@ export default function ProgramaDetalle() {
                 </TablaDatos>
             </div>
 
-            <h2 className="mb-3 text-lg font-bold">Agregar un módulo</h2>
+            <h2 className="mb-3 text-xl font-bold">Agregar un módulo</h2>
             <div className="rounded-xl border border-(--color-borde) bg-(--color-superficie-cabecera) p-5">
                 {opciones.modulos_disponibles.length === 0 ? (
                     <div className="flex flex-wrap items-center gap-2 text-sm text-(--color-texto-suave)">
