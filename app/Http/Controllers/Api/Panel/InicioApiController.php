@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\GrupoPanelResource;
 use App\Models\Modulo;
 use App\Models\Programa;
+use App\Services\CatalogoDetalleService;
 use App\Services\CatalogoPropioService;
 use App\Services\MisClasesService;
 use App\Services\ResumenCatalogoService;
@@ -119,6 +120,16 @@ class InicioApiController extends Controller
                 'grupos_sueltos' => GrupoPanelResource::collection($m->grupos),
             ]),
         ]);
+    }
+
+    public function detallePrograma(Request $request, Programa $programa, CatalogoDetalleService $detalle): JsonResponse
+    {
+        return response()->json($detalle->programa($programa, $request->user()));
+    }
+
+    public function detalleModulo(Request $request, Modulo $modulo, CatalogoDetalleService $detalle): JsonResponse
+    {
+        return response()->json($detalle->modulo($modulo, $request->user()));
     }
 
     private function filtrarTexto($consulta, string $busqueda)

@@ -29,9 +29,7 @@ class CatalogoPropioService
     /** @return array{programas: array, modulos: array, hay_propios: bool} */
     public function para(User $usuario, string $busqueda = ''): array
     {
-        [$grupos, $matriculas] = $usuario->rol === Rol::Docente
-            ? [$this->gruposDelDocente($usuario), collect()]
-            : $this->delEstudiante($usuario);
+        [$grupos, $matriculas] = $this->gruposYMatriculas($usuario);
 
         // Ediciones propias: las de sus grupos y, si es estudiante, las de sus matrículas.
         $ediciones = $grupos->pluck('cohorte')->merge($matriculas->pluck('cohorte'))->filter()->unique('id');
@@ -60,6 +58,20 @@ class CatalogoPropioService
         ];
     }
 
+    /** @return array{Collection, Collection} sus grupos y, si es estudiante, sus matrículas no retiradas */
+    public function gruposYMatriculas(User $usuario): array
+    {
+        return $usuario->rol === Rol::Docente
+            ? [$this->gruposDelDocente($usuario), collect()]
+            : $this->delEstudiante($usuario);
+    }
+
+    /** Lo actual primero, luego lo que viene y lo pasado. */
+    public function ordenar(Collection $grupos): Collection
+    {
+        return $grupos->sortBy(fn (Grupo $g) => [self::ORDEN_DE_FASE[$g->fase], $g->periodo_inicio?->getTimestamp()])->values();
+    }
+
     private function gruposDelDocente(User $docente): Collection
     {
         return Grupo::where('docente_id', $docente->id)
@@ -80,7 +92,7 @@ class CatalogoPropioService
     }
 
     /** Programas y módulos sueltos que solo tienen matrículas pendientes de pago. */
-    private function pendientesDePago(Collection $matriculas): array
+    public function pendientesDePago(Collection $matriculas): array
     {
         $claves = fn (Collection $lista) => [
             'programas' => $lista->toBase()->map(fn (Matricula $m) => $m->cohorte?->programa_id)->filter()->unique(),
@@ -122,23 +134,29 @@ class CatalogoPropioService
                 'duracion_horas' => $m->duracion_horas,
                 'propio' => $propios->contains($m->id),
             ])->values()->all(),
-            'ediciones' => $ediciones
-                ->map(function (Cohorte $edicion): array {
-                    // La fase se calcula por las fechas, igual que en "Mis cursos".
-                    $fase = (new Grupo(['estado' => $edicion->estado]))->setRelation('cohorte', $edicion)->forceFill(['cohorte_id' => $edicion->id])->fase;
-
-                    return [
-                        'id' => $edicion->id,
-                        'nombre' => $edicion->nombre,
-                        'fase' => $fase,
-                        'estado_label' => self::ETIQUETA_DE_FASE[$fase],
-                        'fecha_inicio' => $edicion->fecha_inicio?->format('Y-m-d'),
-                        'fecha_fin' => $edicion->fecha_fin?->format('Y-m-d'),
-                    ];
-                })
-                ->sortBy(fn (array $e) => [self::ORDEN_DE_FASE[$e['fase']], $e['fecha_inicio']])
-                ->values()->all(),
+            'ediciones' => $this->ediciones($ediciones),
         ];
+    }
+
+    /** Sus ediciones con el estado actual, la vigente primero. */
+    public function ediciones(Collection $ediciones): array
+    {
+        return $ediciones
+            ->map(function (Cohorte $edicion): array {
+                // La fase se calcula por las fechas, igual que en "Mis cursos".
+                $fase = (new Grupo(['estado' => $edicion->estado]))->setRelation('cohorte', $edicion)->forceFill(['cohorte_id' => $edicion->id])->fase;
+
+                return [
+                    'id' => $edicion->id,
+                    'nombre' => $edicion->nombre,
+                    'fase' => $fase,
+                    'estado_label' => self::ETIQUETA_DE_FASE[$fase],
+                    'fecha_inicio' => $edicion->fecha_inicio?->format('Y-m-d'),
+                    'fecha_fin' => $edicion->fecha_fin?->format('Y-m-d'),
+                ];
+            })
+            ->sortBy(fn (array $e) => [self::ORDEN_DE_FASE[$e['fase']], $e['fecha_inicio']])
+            ->values()->all();
     }
 
     private function modulo(Modulo $modulo, Collection $grupos, bool $pendiente): array
@@ -153,8 +171,7 @@ class CatalogoPropioService
             'pendiente_pago' => $pendiente,
             // Los programas que contienen el módulo no son suyos: no se nombran.
             'programas' => [],
-            'grupos_sueltos' => $grupos
-                ->sortBy(fn (Grupo $g) => [self::ORDEN_DE_FASE[$g->fase], $g->periodo_inicio?->getTimestamp()])
+            'grupos_sueltos' => $this->ordenar($grupos)
                 ->map(fn (Grupo $g) => [
                     'id' => $g->id,
                     'nombre' => $g->nombre,

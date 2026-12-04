@@ -164,8 +164,7 @@ class MisClasesApiController extends Controller
 
     private function recursoGrupoParaEstudiante(InscripcionGrupo $inscripcion): GrupoPanelResource
     {
-        $puedeVerEnlace = $inscripcion->matricula->estado === EstadoMatricula::Activo
-            && in_array($inscripcion->grupo->fase, ['por-iniciar', 'en-curso'], true);
+        $puedeVerEnlace = MisClasesService::puedeVerEnlace($inscripcion->matricula->estado, $inscripcion->grupo);
 
         return (new GrupoPanelResource($inscripcion->grupo))->additional([
             'ocultar_videoconferencia' => ! $puedeVerEnlace,

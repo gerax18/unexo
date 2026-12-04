@@ -56,6 +56,8 @@ Route::prefix('panel')->middleware('web')->group(function () {
 
         Route::get('inicio', [InicioApiController::class, 'inicio']);
         Route::get('catalogo-publico', [InicioApiController::class, 'catalogo']);
+        Route::get('catalogo-publico/programas/{programa}', [InicioApiController::class, 'detallePrograma'])->whereUuid('programa');
+        Route::get('catalogo-publico/modulos/{modulo}', [InicioApiController::class, 'detalleModulo'])->whereUuid('modulo');
 
         Route::get('calendario', [MisClasesApiController::class, 'calendario'])->middleware('rol:docente,estudiante');
         Route::middleware('rol:docente')->group(function () {
