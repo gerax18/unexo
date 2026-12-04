@@ -2,12 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import cliente from '../../api/cliente';
 import AvisoError from '../../componentes/AvisoError';
-import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
+import DialogoConfirmacion from '../../componentes/DialogoConfirmacion';
+import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
 import SelectorBuscable from '../../componentes/SelectorBuscable';
+import { resumenDelPlan } from '../../lib/programa';
+
+const ACCION_DE_FILA =
+    'rounded-md border-0 bg-transparent p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent';
+const ACCION_DE_ORDEN = `${ACCION_DE_FILA} text-(--color-texto-suave) hover:bg-(--color-acento-suave) hover:text-(--color-acento)`;
 
 export default function ProgramaDetalle() {
     const { id } = useParams();
@@ -18,6 +24,8 @@ export default function ProgramaDetalle() {
     const [aAgregar, setAAgregar] = useState('');
     const [aviso, setAviso] = useState(null);
     const [cargando, setCargando] = useState(true);
+    const [guardando, setGuardando] = useState(false);
+    const [porQuitar, setPorQuitar] = useState(null);
 
     const cargar = useCallback(async () => {
         try {
@@ -41,13 +49,27 @@ export default function ProgramaDetalle() {
 
     async function operarPlan(peticion) {
         setAviso(null);
+        setGuardando(true);
         try {
             const { data } = await peticion();
             mostrar(data.mensaje);
             await cargar();
         } catch (error) {
+            // Se vuelve a pedir el plan guardado antes de mostrar el motivo.
+            await cargar();
             setAviso(error.errores?.modulo_id?.[0] ?? error.message);
+        } finally {
+            setGuardando(false);
         }
+    }
+
+    const mover = (modulo, direccion) =>
+        operarPlan(() => cliente.patch(`/catalogo/programas/${id}/modulos/${modulo.id}/mover`, { direccion }));
+
+    function quitar() {
+        const modulo = porQuitar;
+        setPorQuitar(null);
+        operarPlan(() => cliente.delete(`/catalogo/programas/${id}/modulos/${modulo.id}`));
     }
 
     if (cargando) return <Cargador texto="Cargando" />;
@@ -64,26 +86,12 @@ export default function ProgramaDetalle() {
 
     return (
         <section>
-            <div className="mb-4 flex flex-col justify-between gap-4 md:flex-row md:items-start">
-                <div>
-                    <h1 className="flex flex-wrap items-center gap-3 text-3xl font-bold tracking-tight">
-                        <span>{programa.nombre}</span>
-                        <span className="rounded-full bg-(--color-superficie-2) px-2.5 py-0.5 text-sm font-semibold text-(--color-texto-suave) ring-1 ring-(--color-borde) ring-inset">
-                            v{programa.version}
-                        </span>
-                    </h1>
-                    <p className="mt-2 flex flex-wrap items-center gap-2 font-medium text-(--color-texto-suave)">
-                        <span className="font-bold text-(--color-acento)">{programa.codigo}</span>
-                        {programa.descripcion && (
-                            <>
-                                <span className="opacity-40">&bull;</span>
-                                <span>{programa.descripcion}</span>
-                            </>
-                        )}
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
+            <EncabezadoPagina
+                volverA="/programas"
+                volverTexto="Volver a programas"
+                accionesQueBajan
+                titulo={programa.nombre}
+                extraTitulo={
                     <span
                         className={
                             'inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold ring-1 ring-inset ' +
@@ -94,20 +102,37 @@ export default function ProgramaDetalle() {
                     >
                         {programa.estado_label}
                     </span>
-                    <BotonAccion to={`/cohortes/nueva?programa_id=${programa.id}`} icono="mas" className="px-4! py-2! text-sm! rounded-lg!">
-                        Nueva edición de este programa
-                    </BotonAccion>
-                    <BotonAccion to={`/reportes?r=ediciones&programa_id=${programa.id}`} icono="reportes" className="px-4! py-2! text-sm! rounded-lg!">
-                        Ver sus ediciones
-                    </BotonAccion>
-                    <BotonAccion to={`/programas/${programa.id}`} icono="editar" className="px-4! py-2! text-sm! rounded-lg!">
-                        Editar
-                    </BotonAccion>
-                    <BotonAccion to="/programas" icono="volver" className="px-4! py-2! text-sm! rounded-lg!">
-                        Volver
-                    </BotonAccion>
-                </div>
-            </div>
+                }
+                subtitulo={
+                    <>
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                            <span className="font-bold text-(--color-acento)">{programa.codigo}</span>
+                            {[programa.version && `v${programa.version}`, ...resumenDelPlan(plan)]
+                                .filter(Boolean)
+                                .map((dato) => (
+                                    <span key={dato}>· {dato}</span>
+                                ))}
+                        </span>
+                        {programa.descripcion && <span className="mt-1 block max-w-md">{programa.descripcion}</span>}
+                    </>
+                }
+                acciones={
+                    <>
+                        <Link to={`/cohortes/nueva?programa_id=${programa.id}`} className="btn btn-primario min-h-9! text-xs">
+                            <Icono nombre="mas" className="h-4 w-4" />
+                            Nueva edición de este programa
+                        </Link>
+                        <Link to={`/reportes?r=ediciones&programa_id=${programa.id}`} className="btn btn-secundario min-h-9! text-xs">
+                            <Icono nombre="reportes" className="h-4 w-4" />
+                            Ver sus ediciones
+                        </Link>
+                        <Link to={`/programas/${programa.id}`} className="btn btn-secundario min-h-9! text-xs">
+                            <Icono nombre="editar" className="h-4 w-4" />
+                            Editar
+                        </Link>
+                    </>
+                }
+            />
 
             {aviso && (
                 <AvisoError className="my-4">
@@ -115,11 +140,9 @@ export default function ProgramaDetalle() {
                 </AvisoError>
             )}
 
-            <div className="mt-10 mb-4 flex items-center justify-between">
-                <h2 className="text-xl font-bold">Módulos del programa (en orden)</h2>
-            </div>
+            <h2 className="mb-3 text-lg font-bold">Módulos del programa (en orden)</h2>
 
-            <div className="mb-10">
+            <div className="mb-6">
                 <TablaDatos
                     caption="Módulos del programa en orden secuencial"
                     columnas={[
@@ -143,7 +166,11 @@ export default function ProgramaDetalle() {
                             <td className="px-6 py-4 text-sm font-medium text-(--color-texto-suave) whitespace-nowrap">
                                 {m.codigo}
                             </td>
-                            <td className="px-6 py-4 text-sm font-medium">{m.nombre}</td>
+                            <td className="px-6 py-4 text-sm font-medium">
+                                <Link to={`/modulos/${m.id}`} className="hover:text-(--color-acento) hover:underline">
+                                    {m.nombre}
+                                </Link>
+                            </td>
                             <td className="px-6 py-4 text-sm text-(--color-texto-suave) whitespace-nowrap tabular-nums">
                                 {m.duracion_horas ?? '—'}
                             </td>
@@ -161,47 +188,33 @@ export default function ProgramaDetalle() {
                             </td>
                             <td className="px-6 py-4 text-right whitespace-nowrap">
                                 <div className="flex items-center justify-end gap-1.5">
-                                    {i > 0 && (
-                                        <button
-                                            type="button"
-                                            title="Subir"
-                                            onClick={() =>
-                                                operarPlan(() =>
-                                                    cliente.patch(`/catalogo/programas/${id}/modulos/${m.id}/mover`, {
-                                                        direccion: 'subir',
-                                                    }),
-                                                )
-                                            }
-                                            className="rounded-md border-0 bg-transparent p-1.5 text-(--color-texto-suave) transition-colors hover:bg-(--color-acento-suave) hover:text-(--color-acento)"
-                                        >
-                                            <Icono nombre="subir" className="h-4 w-4" />
-                                        </button>
-                                    )}
-
-                                    {i < plan.length - 1 && (
-                                        <button
-                                            type="button"
-                                            title="Bajar"
-                                            onClick={() =>
-                                                operarPlan(() =>
-                                                    cliente.patch(`/catalogo/programas/${id}/modulos/${m.id}/mover`, {
-                                                        direccion: 'bajar',
-                                                    }),
-                                                )
-                                            }
-                                            className="rounded-md border-0 bg-transparent p-1.5 text-(--color-texto-suave) transition-colors hover:bg-(--color-acento-suave) hover:text-(--color-acento)"
-                                        >
-                                            <Icono nombre="bajar" className="h-4 w-4" />
-                                        </button>
-                                    )}
-
+                                    <button
+                                        type="button"
+                                        title="Subir"
+                                        aria-label={`Subir ${m.nombre}`}
+                                        disabled={guardando || i === 0}
+                                        onClick={() => mover(m, 'subir')}
+                                        className={ACCION_DE_ORDEN}
+                                    >
+                                        <Icono nombre="subir" className="h-4 w-4" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        title="Bajar"
+                                        aria-label={`Bajar ${m.nombre}`}
+                                        disabled={guardando || i === plan.length - 1}
+                                        onClick={() => mover(m, 'bajar')}
+                                        className={ACCION_DE_ORDEN}
+                                    >
+                                        <Icono nombre="bajar" className="h-4 w-4" />
+                                    </button>
                                     <button
                                         type="button"
                                         title="Quitar"
-                                        onClick={() =>
-                                            operarPlan(() => cliente.delete(`/catalogo/programas/${id}/modulos/${m.id}`))
-                                        }
-                                        className="ml-1 rounded-md border-0 bg-transparent p-1.5 text-(--color-error) transition-colors hover:bg-(--color-error-fondo)"
+                                        aria-label={`Quitar ${m.nombre}`}
+                                        disabled={guardando}
+                                        onClick={() => setPorQuitar(m)}
+                                        className={`${ACCION_DE_FILA} ml-1 text-(--color-error) hover:bg-(--color-error-fondo)`}
                                     >
                                         <Icono nombre="cerrar" className="h-4 w-4" />
                                     </button>
@@ -269,6 +282,16 @@ export default function ProgramaDetalle() {
                     </>
                 )}
             </div>
+
+            <DialogoConfirmacion
+                abierto={porQuitar !== null}
+                titulo="Quitar módulo del programa"
+                mensaje={`"${porQuitar?.nombre}" dejará de formar parte del plan de estudio. El módulo no se elimina del sistema.`}
+                confirmarTexto="Quitar"
+                peligro
+                alConfirmar={quitar}
+                alCancelar={() => setPorQuitar(null)}
+            />
         </section>
     );
 }
