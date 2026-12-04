@@ -1,8 +1,6 @@
-import { DIAS_CORTOS, NOMBRES_DIA } from '../lib/horarios';
+import { DIAS_CORTOS, NOMBRES_DIA, describirBloque } from '../lib/horarios';
 import { claseControl } from './Campo';
 import Icono from './Icono';
-
-const describir = (b) => `${b.dias.map((d) => DIAS_CORTOS[d]).join(' · ')}  ${b.hora_inicio}–${b.hora_fin}`;
 
 /** Arma un bloque: varios días con una misma hora. No guarda nada por sí solo. */
 export default function SelectorHorarios({ bloque, alCambiar, alAgregar, frecuentes = [], error }) {
@@ -28,7 +26,7 @@ export default function SelectorHorarios({ bloque, alCambiar, alAgregar, frecuen
                                 }
                                 className="btn btn-secundario min-h-9! px-3! text-xs whitespace-pre"
                             >
-                                {describir(f)}
+                                {describirBloque(f)}
                             </button>
                         ))}
                     </div>

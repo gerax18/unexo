@@ -10,6 +10,7 @@ import Insignia, { tonoEstado } from '../../componentes/Insignia';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import usePaginaLocal from '../../hooks/usePaginaLocal';
+import { agruparHorarios, describirBloque } from '../../lib/horarios';
 
 export default function GrupoDetalle() {
     const { id } = useParams();
@@ -121,14 +122,22 @@ export default function GrupoDetalle() {
                         <dt className="text-xs font-semibold tracking-wider text-(--color-texto-suave) uppercase">
                             Horarios
                         </dt>
-                        <dd className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium tabular-nums">
-                            {horarios.length === 0
-                                ? 'Sin horarios asignados'
-                                : horarios.map((h, i) => (
-                                      <span key={i} className="whitespace-nowrap">
-                                          {h.dia_label} {h.hora_inicio} – {h.hora_fin}
-                                      </span>
-                                  ))}
+                        <dd className="mt-1 text-sm font-medium tabular-nums">
+                            {horarios.length === 0 ? (
+                                'Sin horarios asignados'
+                            ) : (
+                                // Solo informativos: se parecen a los del formulario, pero no se pulsan.
+                                <ul className="flex flex-wrap gap-2">
+                                    {agruparHorarios(horarios).map((bloque) => (
+                                        <li
+                                            key={`${bloque.hora_inicio}-${bloque.hora_fin}`}
+                                            className="rounded-lg border border-(--color-borde) bg-(--color-superficie-cabecera) px-3 py-1 whitespace-pre"
+                                        >
+                                            {describirBloque(bloque)}
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                         </dd>
                     </div>
                     {grupo.enlace_videoconferencia && (

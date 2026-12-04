@@ -35,3 +35,22 @@ export function agregarBloque(actuales, bloque, maximo = MAX_HORARIOS) {
 
     return { horarios: [...actuales, ...nuevos], error: null };
 }
+
+/** "Lu · Mi  19:00–21:00": varios días con una misma hora. */
+export const describirBloque = (b) => `${b.dias.map((d) => DIAS_CORTOS[d]).join(' · ')}  ${b.hora_inicio}–${b.hora_fin}`;
+
+/** Junta los horarios que comparten hora, en orden de la semana (spec 033). */
+export function agruparHorarios(horarios) {
+    const bloques = new Map();
+    const enOrden = [...horarios].sort(
+        (a, b) => Number(a.dia_semana) - Number(b.dia_semana) || a.hora_inicio.localeCompare(b.hora_inicio),
+    );
+
+    for (const { dia_semana: dia, hora_inicio, hora_fin } of enOrden) {
+        const clave = `${hora_inicio}-${hora_fin}`;
+        if (!bloques.has(clave)) bloques.set(clave, { dias: [], hora_inicio, hora_fin });
+        bloques.get(clave).dias.push(Number(dia));
+    }
+
+    return [...bloques.values()];
+}
