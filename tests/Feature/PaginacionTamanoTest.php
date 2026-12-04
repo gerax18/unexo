@@ -58,7 +58,7 @@ class PaginacionTamanoTest extends TestCase
         }
     }
 
-    public function test_un_tamano_no_permitido_usa_diez(): void
+    public function test_un_tamano_no_permitido_usa_cinco(): void
     {
         $this->actingAs($this->sembrar());
 
@@ -66,7 +66,7 @@ class PaginacionTamanoTest extends TestCase
             foreach (['1000', '0', '-5', 'abc', '7', ''] as $valor) {
                 $respuesta = $this->getJson("/api/panel/{$lista}?per_page={$valor}")->assertOk();
 
-                $this->assertSame(10, (int) $respuesta->json('meta.per_page'), "{$lista} con «{$valor}»");
+                $this->assertSame(5, (int) $respuesta->json('meta.per_page'), "{$lista} con «{$valor}»");
             }
         }
     }

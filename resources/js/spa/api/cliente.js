@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { conBase } from '../base';
+import { mensajeDeError } from '../lib/errores';
 import { limpiarCache } from './cache';
 
 /**
@@ -70,24 +71,13 @@ cliente.interceptors.response.use(
             return Promise.reject(new Error('Tu sesión expiró. Vuelve a iniciar sesión.'));
         }
 
-        if (estado === 403) {
-            return Promise.reject(
-                new Error(payload?.message ?? 'No tienes permiso para esta acción.'),
-            );
-        }
-
         if (estado === 419) {
             return Promise.reject(
                 new Error('La página estuvo inactiva demasiado tiempo. Recárgala e inténtalo de nuevo.'),
             );
         }
 
-        return Promise.reject(
-            new Error(
-                payload?.message ??
-                    'No pudimos conectarnos con el servidor. Revisa tu conexión e inténtalo de nuevo.',
-            ),
-        );
+        return Promise.reject(new Error(mensajeDeError(estado, payload)));
     },
 );
 

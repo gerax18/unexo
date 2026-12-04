@@ -14,6 +14,12 @@ class MisClasesService
 {
     public const FASES = ['por-iniciar', 'en-curso', 'finalizado'];
 
+    /** El estudiante ve el enlace de la clase con la matrícula activa y el grupo por iniciar o en curso. */
+    public static function puedeVerEnlace(?EstadoMatricula $estado, Grupo $grupo): bool
+    {
+        return $estado === EstadoMatricula::Activo && in_array($grupo->fase, ['por-iniciar', 'en-curso'], true);
+    }
+
     public function inscripcionesDelEstudiante(User $estudiante): Collection
     {
         return InscripcionGrupo::query()

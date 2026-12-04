@@ -1,5 +1,14 @@
 @import 'tailwindcss';
 
+/* El calendario, las listas y las barras del navegador siguen el modo elegido. */
+:root {
+    color-scheme: light;
+}
+
+[data-modo='noche'] {
+    color-scheme: dark;
+}
+
 :root,
 [data-tema='adultos'][data-modo='dia'] {
     --color-fondo: #f0f2f5;

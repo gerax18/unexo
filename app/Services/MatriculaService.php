@@ -6,6 +6,9 @@ use App\Enums\EstadoMatricula;
 use App\Enums\OrigenMatricula;
 use App\Enums\Rol;
 use App\Models\Cohorte;
+use App\Models\CompraCrm;
+use App\Models\Modulo;
+use App\Models\Programa;
 use App\Models\Grupo;
 use App\Models\InscripcionGrupo;
 use App\Models\Matricula;
@@ -111,7 +114,7 @@ class MatriculaService
      */
     public function recibirConvertido(array $datos, ?Cohorte $cohorte = null, ?Grupo $grupo = null): array
     {
-        return DB::transaction(function () use ($datos, $cohorte, $grupo) {
+        $resultado = DB::transaction(function () use ($datos, $cohorte, $grupo) {
             $estudiante = $this->buscarConvertido($datos['id_externo_crm'], $datos['email']);
             $creado = $estudiante === null;
 
@@ -141,11 +144,46 @@ class MatriculaService
                 $matricula = $this->inscribirEnGrupoSuelto($estudiante, $grupo, OrigenMatricula::Crm);
             }
 
+            $this->registrarCompras($estudiante, $datos['compras'] ?? []);
+
             return [$estudiante, $matricula, $creado];
         });
+
+        // Tras responder al CRM: un correo lento o caído no afecta la recepción.
+        [$estudiante, , $creado] = $resultado;
+        if ($creado) {
+            defer(fn () => app(AccesoService::class)->enviarEnlace($estudiante));
+        }
+
+        return $resultado;
     }
 
     /** El alumno ya existente que corresponde a este convertido, si lo hay. */
+    /** @param array<int, array{referencia: string, modulo_codigo: string, programa_codigo?: ?string, precio_acordado: int|float|string}> $compras */
+    private function registrarCompras(User $estudiante, array $compras): void
+    {
+        foreach ($compras as $compra) {
+            // Sin datos de la orden no se pisa el saldo que ya se hubiera recibido.
+            $orden = isset($compra['orden']) ? [
+                'orden_numero' => $compra['orden']['numero'],
+                'orden_total' => $compra['orden']['total'],
+                'orden_pagado' => $compra['orden']['pagado'],
+                'orden_saldo' => $compra['orden']['saldo'],
+            ] : [];
+
+            CompraCrm::updateOrCreate([
+                'estudiante_id' => $estudiante->id,
+                'referencia' => $compra['referencia'],
+                'modulo_id' => Modulo::where('codigo', $compra['modulo_codigo'])->value('id'),
+            ], [
+                'programa_id' => isset($compra['programa_codigo'])
+                    ? Programa::where('codigo', $compra['programa_codigo'])->value('id')
+                    : null,
+                'precio_acordado' => $compra['precio_acordado'],
+            ] + $orden);
+        }
+    }
+
     public function buscarConvertido(string $idExterno, string $email): ?User
     {
         return User::where('rol', Rol::Estudiante->value)

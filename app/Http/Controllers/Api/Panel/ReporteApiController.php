@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Api\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\FiltrosReporteEdicionesRequest;
+use App\Http\Requests\FiltrosReporteEstudiantesCrmRequest;
 use App\Http\Requests\FiltrosReporteMatriculasRequest;
 use App\Http\Requests\FiltrosReporteOcupacionRequest;
-use App\Http\Requests\ReporteCatalogoRequest;
-use App\Services\ReporteCatalogoService;
+use App\Http\Requests\FiltrosReporteUsuariosRequest;
+use App\Services\ReporteEdicionesService;
+use App\Services\ReporteEstudiantesCrmService;
 use App\Services\ReporteExcelService;
 use App\Services\ReporteMatriculasService;
 use App\Services\ReporteOcupacionService;
 use App\Services\ReportePdfService;
+use App\Services\ReporteUsuariosService;
 use App\Support\Reporte;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -72,27 +76,73 @@ class ReporteApiController extends Controller
         return $this->descargarExcel($servicio->generar($request->filtros()), $excel);
     }
 
-    public function catalogo(
-        ReporteCatalogoRequest $request,
-        ReporteCatalogoService $servicio,
+    public function usuarios(
+        FiltrosReporteUsuariosRequest $request,
+        ReporteUsuariosService $servicio,
     ): JsonResponse {
-        return $this->responder($servicio->generar(), $request->datosFormulario());
+        return $this->responder($servicio->generar($request->filtros()), $request->datosFormulario());
     }
 
-    public function catalogoPdf(
-        ReporteCatalogoRequest $request,
-        ReporteCatalogoService $servicio,
+    public function usuariosPdf(
+        FiltrosReporteUsuariosRequest $request,
+        ReporteUsuariosService $servicio,
         ReportePdfService $pdf,
     ): Response|JsonResponse {
-        return $this->descargarPdf($servicio->generar(), $pdf);
+        return $this->descargarPdf($servicio->generar($request->filtros()), $pdf);
     }
 
-    public function catalogoExcel(
-        ReporteCatalogoRequest $request,
-        ReporteCatalogoService $servicio,
+    public function usuariosExcel(
+        FiltrosReporteUsuariosRequest $request,
+        ReporteUsuariosService $servicio,
         ReporteExcelService $excel,
     ): BinaryFileResponse|JsonResponse {
-        return $this->descargarExcel($servicio->generar(), $excel);
+        return $this->descargarExcel($servicio->generar($request->filtros()), $excel);
+    }
+
+    public function ediciones(
+        FiltrosReporteEdicionesRequest $request,
+        ReporteEdicionesService $servicio,
+    ): JsonResponse {
+        return $this->responder($servicio->generar($request->filtros()), $request->datosFormulario());
+    }
+
+    public function edicionesPdf(
+        FiltrosReporteEdicionesRequest $request,
+        ReporteEdicionesService $servicio,
+        ReportePdfService $pdf,
+    ): Response|JsonResponse {
+        return $this->descargarPdf($servicio->generar($request->filtros()), $pdf);
+    }
+
+    public function edicionesExcel(
+        FiltrosReporteEdicionesRequest $request,
+        ReporteEdicionesService $servicio,
+        ReporteExcelService $excel,
+    ): BinaryFileResponse|JsonResponse {
+        return $this->descargarExcel($servicio->generar($request->filtros()), $excel);
+    }
+
+    public function estudiantesCrm(
+        FiltrosReporteEstudiantesCrmRequest $request,
+        ReporteEstudiantesCrmService $servicio,
+    ): JsonResponse {
+        return $this->responder($servicio->generar($request->filtros()), $request->datosFormulario());
+    }
+
+    public function estudiantesCrmPdf(
+        FiltrosReporteEstudiantesCrmRequest $request,
+        ReporteEstudiantesCrmService $servicio,
+        ReportePdfService $pdf,
+    ): Response|JsonResponse {
+        return $this->descargarPdf($servicio->generar($request->filtros()), $pdf);
+    }
+
+    public function estudiantesCrmExcel(
+        FiltrosReporteEstudiantesCrmRequest $request,
+        ReporteEstudiantesCrmService $servicio,
+        ReporteExcelService $excel,
+    ): BinaryFileResponse|JsonResponse {
+        return $this->descargarExcel($servicio->generar($request->filtros()), $excel);
     }
 
     private function descargarPdf(Reporte $reporte, ReportePdfService $pdf): Response|JsonResponse

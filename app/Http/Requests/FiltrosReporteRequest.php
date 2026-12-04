@@ -23,6 +23,8 @@ abstract class FiltrosReporteRequest extends FormRequest
 
     public const MENSAJE_INEXISTENTE = 'El programa o la cohorte elegidos no existen.';
 
+    public const MENSAJE_OPCION = 'El filtro elegido no es válido.';
+
     /** Vista de la pantalla del reporte. */
     abstract protected function vistaPantalla(): string;
 
@@ -39,6 +41,24 @@ abstract class FiltrosReporteRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'origen.string' => self::MENSAJE_OPCION,
+            'origen.enum' => self::MENSAJE_OPCION,
+            'tipo.string' => self::MENSAJE_OPCION,
+            'tipo.in' => self::MENSAJE_OPCION,
+            'modalidad.string' => self::MENSAJE_OPCION,
+            'modalidad.enum' => self::MENSAJE_OPCION,
+            'orden.string' => self::MENSAJE_OPCION,
+            'orden.in' => self::MENSAJE_OPCION,
+            'saldo.string' => self::MENSAJE_OPCION,
+            'saldo.in' => self::MENSAJE_OPCION,
+            'modulo_id.uuid' => self::MENSAJE_OPCION,
+            'modulo_id.exists' => self::MENSAJE_OPCION,
+            'docente_id.uuid' => self::MENSAJE_OPCION,
+            'docente_id.exists' => self::MENSAJE_OPCION,
+            'aula_id.uuid' => self::MENSAJE_OPCION,
+            'aula_id.exists' => self::MENSAJE_OPCION,
+            'sin_acceso_desde.string' => self::MENSAJE_FECHA,
+            'sin_acceso_desde.date_format' => self::MENSAJE_FECHA,
             'desde.string' => self::MENSAJE_FECHA,
             'desde.date_format' => self::MENSAJE_FECHA,
             'hasta.string' => self::MENSAJE_FECHA,

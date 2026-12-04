@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\Rol;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -38,7 +39,8 @@ class UsuarioRequest extends FormRequest
             'email' => ['required', 'email', 'max:'.config('limites.usuarios.email'), Rule::unique('users', 'email')->ignore($usuario)],
             'correo_institucional' => ['nullable', 'email', 'max:'.config('limites.usuarios.correo_institucional'), Rule::unique('users', 'correo_institucional')->ignore($usuario)],
             'telefono' => ['nullable', 'string', 'max:'.config('limites.usuarios.telefono')],
-            'password' => [$usuario ? 'nullable' : 'required', 'string', 'min:8', 'max:'.config('limites.usuarios.password')],
+            // El estudiante crea la suya con el enlace que recibe por correo.
+            'password' => [$usuario || $this->input('rol') === Rol::Estudiante->value ? 'nullable' : 'required', 'string', 'min:8', 'max:'.config('limites.usuarios.password')],
             'foto_perfil_url' => ['nullable', 'string', 'max:255'],
             'foto_perfil' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:2048'],
         ];
@@ -64,8 +66,12 @@ class UsuarioRequest extends FormRequest
     {
         $datos = $this->safe()->except('foto_perfil');
 
-        if ($this->usuarioEditado() && empty($datos['password'])) {
-            unset($datos['password']);
+        if (empty($datos['password'])) {
+            if ($this->usuarioEditado()) {
+                unset($datos['password']);
+            } else {
+                $datos['password'] = Str::random(40);
+            }
         }
 
         return $datos;

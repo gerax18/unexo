@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
+import AvisoError from '../../componentes/AvisoError';
+import AtajosDeFecha from '../../componentes/AtajosDeFecha';
+import BuscadorDeLista from '../../componentes/BuscadorDeLista';
 import { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Insignia, { tonoEstado } from '../../componentes/Insignia';
 import Paginacion from '../../componentes/Paginacion';
+import RangoDeFechas from '../../componentes/RangoDeFechas';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
+import { ATAJOS_DE_FECHA, atajoAplicado, rangoDeAtajo } from '../../lib/fechas';
 
 const EVENTOS = [
     { valor: '', etiqueta: 'Todos los eventos' },
@@ -23,18 +29,23 @@ export default function Bitacora() {
         aviso,
         valorDe,
         filtrar,
-        filtrarConRetraso,
+        filtrarVarios,
         limpiarFiltros,
         irAPagina, cambiarTamano,
     } = useListado('/bitacora');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
 
-    const hayFiltros = Boolean(valorDe('q') || valorDe('evento') || valorDe('desde') || valorDe('hasta'));
+    const desde = valorDe('desde');
+    const hasta = valorDe('hasta');
+    const atajo = atajoAplicado(desde, hasta);
+    const hayFiltros = Boolean(valorDe('q') || valorDe('evento') || desde || hasta);
 
     return (
         <section>
@@ -43,29 +54,20 @@ export default function Bitacora() {
                 subtitulo="Registro persistente de inicios de sesión, intentos fallidos, IPs y accesos a los recursos."
             />
 
-            <div className="superficie mb-6 flex flex-wrap items-end gap-3 rounded-xl p-4 shadow-sm">
-                <label className="min-w-[220px] flex-1">
-                    <span className="mb-1 block text-xs font-medium text-(--color-texto-suave)">
-                        Buscar
-                    </span>
-                    <input
-                        type="search"
-                        placeholder="Recurso, IP o correo"
-                        className={claseControl}
-                        value={busqueda}
-                        onChange={(e) => {
-                            setBusqueda(e.target.value);
-                            filtrarConRetraso('q', e.target.value);
-                        }}
-                    />
-                </label>
-
-                <label className="min-w-[180px]">
-                    <span className="mb-1 block text-xs font-medium text-(--color-texto-suave)">
-                        Evento
-                    </span>
+            <div className="superficie mb-6 flex flex-col gap-3 rounded-xl p-4 shadow-sm">
+                <BuscadorDeLista
+                    valor={busqueda}
+                    placeholder="Recurso, IP o correo"
+                    alEscribir={setBusqueda}
+                    alBuscar={(texto) => filtrar('q', texto)}
+                    alLimpiar={() => {
+                        setBusqueda('');
+                        filtrar('q', '');
+                    }}
+                >
                     <select
-                        className={claseControl}
+                        aria-label="Evento"
+                        className={`${claseControl} min-h-9! w-auto! rounded-full! py-1! text-sm`}
                         value={valorDe('evento')}
                         onChange={(e) => filtrar('evento', e.target.value)}
                     >
@@ -75,43 +77,35 @@ export default function Bitacora() {
                             </option>
                         ))}
                     </select>
-                </label>
+                </BuscadorDeLista>
 
-                <label>
-                    <span className="mb-1 block text-xs font-medium text-(--color-texto-suave)">
-                        Desde
-                    </span>
-                    <input
-                        type="date"
-                        className={claseControl}
-                        value={valorDe('desde')}
-                        onChange={(e) => filtrar('desde', e.target.value)}
+                <div className="flex flex-wrap items-center gap-3 text-sm text-(--color-texto-suave)">
+                    <AtajosDeFecha
+                        etiqueta="Atajos de fecha"
+                        opciones={ATAJOS_DE_FECHA}
+                        activo={atajo}
+                        rangoDe={rangoDeAtajo}
+                        alElegir={filtrarVarios}
                     />
-                </label>
 
-                <label>
-                    <span className="mb-1 block text-xs font-medium text-(--color-texto-suave)">
-                        Hasta
-                    </span>
-                    <input
-                        type="date"
-                        className={claseControl}
-                        value={valorDe('hasta')}
-                        onChange={(e) => filtrar('hasta', e.target.value)}
-                    />
-                </label>
+                    <RangoDeFechas desde={desde} hasta={hasta} alCambiar={filtrar} />
 
-                {hayFiltros && (
-                    <button type="button" onClick={limpiarFiltros} className="btn btn-secundario min-h-9! px-3! text-xs">
-                        Quitar filtros
-                    </button>
-                )}
+                    {hayFiltros && (
+                        <button
+                            type="button"
+                            onClick={limpiarFiltros}
+                            className="ml-auto cursor-pointer px-2 py-1 font-medium text-(--color-acento) hover:underline"
+                        >
+                            Quitar filtros
+                        </button>
+                    )}
+                </div>
             </div>
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}
@@ -127,8 +121,12 @@ export default function Bitacora() {
                 ]}
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="candado"
-                vacioTitulo="No hay eventos registrados"
-                vacioDescripcion="No existen eventos que coincidan con el filtro aplicado."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay eventos',
+                    descripcion: 'El sistema los anota solo; no se registran a mano.',
+                })}
             >
                 {filas.map((fila) => (
                     <tr key={fila.id} className="transition-colors hover:bg-(--color-superficie-2)/60">

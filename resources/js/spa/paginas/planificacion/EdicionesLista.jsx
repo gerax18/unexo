@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import AvisoError from '../../componentes/AvisoError';
 import BarraHerramientas from '../../componentes/BarraHerramientas';
 import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
@@ -8,6 +9,7 @@ import Icono from '../../componentes/Icono';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 import { formatoFecha } from '../../lib/fechas';
 
 const ESTADOS = [
@@ -32,14 +34,16 @@ function claseEstado(estado) {
 }
 
 export default function EdicionesLista() {
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/cohortes');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
 
     const columnas = [
         { etiqueta: 'Programa' },
@@ -66,6 +70,8 @@ export default function EdicionesLista() {
             />
 
             <BarraHerramientas
+                sugerir={{ ruta: '/cohortes', de: (c) => ({ titulo: c.programa?.nombre, buscar: c.programa?.nombre }) }}
+                orden={{ valorDe, filtrarVarios }}
                 pildoras={ESTADOS}
                 pildoraActiva={valorDe('estado')}
                 alSeleccionarPildora={(val) => filtrar('estado', val)}
@@ -73,7 +79,6 @@ export default function EdicionesLista() {
                 placeholder="Buscar edición o programa…"
                 alCambiarBusqueda={(val) => {
                     setBusqueda(val);
-                    filtrarConRetraso('q', val);
                 }}
                 alBuscar={(val) => filtrar('q', val)}
                 alLimpiarBusqueda={() => {
@@ -83,9 +88,9 @@ export default function EdicionesLista() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}
@@ -96,8 +101,13 @@ export default function EdicionesLista() {
                 compacto
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="calendario"
-                vacioTitulo="No hay ediciones registradas"
-                vacioDescripcion="Crea una nueva edición para aperturar módulos de un programa."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay ediciones',
+                    descripcion: 'Crea una para aperturar los módulos de un programa.',
+                    crear: { ruta: '/cohortes/nueva', texto: 'Crear edición' },
+                })}
             >
                 {filas.map((c) => (
                     <tr key={c.id} className="transition-colors hover:bg-(--color-superficie-2)/60">

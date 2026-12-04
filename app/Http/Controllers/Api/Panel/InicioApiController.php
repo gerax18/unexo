@@ -9,6 +9,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\GrupoPanelResource;
 use App\Models\Modulo;
 use App\Models\Programa;
+use App\Services\CatalogoDetalleService;
+use App\Services\CatalogoPropioService;
 use App\Services\MisClasesService;
 use App\Services\ResumenCatalogoService;
 use App\Support\ConsultaTexto;
@@ -30,6 +32,8 @@ class InicioApiController extends Controller
                 'oferta' => $resumen->ofertaVisibleParaCrm(),
                 'avisos' => $resumen->avisosSpa(),
                 'totales' => $resumen->totales(),
+                // Si falla, el inicio sigue sin la guía (030, casos borde).
+                'primeros_pasos' => rescue(fn () => $resumen->primerosPasos()),
             ],
             Rol::Docente => [
                 'rol' => 'docente',
@@ -49,9 +53,14 @@ class InicioApiController extends Controller
         });
     }
 
-    public function catalogo(Request $request): JsonResponse
+    public function catalogo(Request $request, CatalogoPropioService $propio): JsonResponse
     {
         $busqueda = trim((string) $request->query('q', ''));
+        // El Docente y el Estudiante ven solo lo suyo (026 RF-01, RF-02).
+        if ($request->user()->rol !== Rol::Administrador) {
+            return response()->json($propio->para($request->user(), $busqueda));
+        }
+
         $visibles = [EstadoPlanificacion::Programado->value, EstadoPlanificacion::EnCurso->value];
 
         $programas = Programa::visibleParaCrm()
@@ -113,6 +122,16 @@ class InicioApiController extends Controller
                 'grupos_sueltos' => GrupoPanelResource::collection($m->grupos),
             ]),
         ]);
+    }
+
+    public function detallePrograma(Request $request, Programa $programa, CatalogoDetalleService $detalle): JsonResponse
+    {
+        return response()->json($detalle->programa($programa, $request->user()));
+    }
+
+    public function detalleModulo(Request $request, Modulo $modulo, CatalogoDetalleService $detalle): JsonResponse
+    {
+        return response()->json($detalle->modulo($modulo, $request->user()));
     }
 
     private function filtrarTexto($consulta, string $busqueda)

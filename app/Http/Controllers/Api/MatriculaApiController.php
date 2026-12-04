@@ -28,7 +28,7 @@ class MatriculaApiController extends Controller
                 'estudiante', fn ($u) => $u->where('id_externo_crm', $id)
             ))
             ->orderByDesc('fecha_matricula')
-            ->paginate(config('limites.por_pagina'))->withQueryString();
+            ->paginate(config('limites.por_pagina_api'))->withQueryString();
 
         return MatriculaResource::collection($matriculas);
     }

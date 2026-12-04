@@ -3,6 +3,8 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { conBase } from '../base';
 import { useTema } from '../tema/TemaContext';
+import AtajosSistema from './AtajosSistema';
+import BotonesDesplazamiento from './BotonesDesplazamiento';
 import BuscadorGlobal from './BuscadorGlobal';
 import Icono from './Icono';
 import PanelAccesibilidad from './PanelAccesibilidad';
@@ -264,6 +266,8 @@ export default function Layout() {
                         <Icono nombre="buscar" />
                     </button>
 
+                    <AtajosSistema rol={usuario?.rol} />
+
                     <button
                         type="button"
                         onClick={alternarModoRapido}
@@ -415,6 +419,7 @@ export default function Layout() {
                         </div>
                         <PieDePagina />
                     </main>
+                    <BotonesDesplazamiento contenedor="contenido" />
                 </div>
             </div>
         </div>

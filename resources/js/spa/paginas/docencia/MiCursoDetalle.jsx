@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import cliente from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import Cargador from '../../componentes/Cargador';
 import Icono from '../../componentes/Icono';
 import Insignia, { tonoEstado } from '../../componentes/Insignia';
@@ -29,9 +30,9 @@ export default function MiCursoDetalle() {
     if (cargando) return <Cargador texto="Cargando" />;
     if (aviso) {
         return (
-            <p role="alert" className="superficie border-(--color-error) p-4 text-sm text-(--color-error)">
+            <AvisoError>
                 {aviso}
-            </p>
+            </AvisoError>
         );
     }
 

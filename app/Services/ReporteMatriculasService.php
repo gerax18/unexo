@@ -5,29 +5,28 @@ namespace App\Services;
 use App\Enums\EstadoMatricula;
 use App\Enums\OrigenMatricula;
 use App\Models\Cohorte;
+use App\Models\Matricula;
+use App\Models\Modulo;
 use App\Models\Programa;
+use App\Models\User;
 use App\Support\Reporte;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 
-/** Reporte de solo lectura: matrículas por estado, origen y cohorte. */
+/** Reporte de solo lectura: lista de matrículas según los filtros, sin datos de contacto (024 RF-07). */
 class ReporteMatriculasService
 {
-    /** @param array{desde?: string, hasta?: string, programa_id?: string, cohorte_id?: string} $filtros ya validados */
+    public const SALDOS = ['con' => 'Con saldo pendiente', 'al_dia' => 'Al día'];
+
+    /** Estados de un pago que todavía se debe (los mismos de PagoService::saldoPendiente). */
+    private const POR_PAGAR = ['pendiente', 'requiere_accion', 'procesando'];
+
+    /** @param array{desde?: string, hasta?: string, programa_id?: string, cohorte_id?: string, estado?: string, origen?: string, modulo_id?: string, saldo?: string} $filtros ya validados */
     public function generar(array $filtros = []): Reporte
     {
         $generadoEn = Reporte::ahora();
-        $total = (int) $this->consulta($filtros)->count();
-
-        $secciones = [];
-        if ($total > 0) {
-            $secciones = [
-                $this->seccionPorEstado($filtros, $total),
-                $this->seccionPorOrigen($filtros, $total),
-                $this->seccionPorCohorte($filtros, $total),
-            ];
-        }
+        $matriculas = $this->matriculas($filtros);
+        $total = $matriculas->count();
 
         return new Reporte(
             titulo: 'Reporte de matrículas',
@@ -35,115 +34,92 @@ class ReporteMatriculasService
             generadoEn: $generadoEn,
             filtros: $this->describirFiltros($filtros),
             totales: [['etiqueta' => 'Total de matrículas', 'valor' => $total]],
-            secciones: $secciones,
+            secciones: $total === 0 ? [] : [$this->listado($matriculas)],
             sinDatos: $total === 0,
+            horizontal: true,
         );
     }
 
-    private function consulta(array $filtros): Builder
+    private function matriculas(array $filtros): Collection
     {
-        $consulta = DB::table('matriculas');
+        $estudiante = fn (string $columna) => User::select($columna)->whereColumn('users.id', 'matriculas.estudiante_id');
 
-        if (isset($filtros['desde'])) {
-            $consulta->whereDate('matriculas.fecha_matricula', '>=', $filtros['desde']);
-        }
-        if (isset($filtros['hasta'])) {
-            $consulta->whereDate('matriculas.fecha_matricula', '<=', $filtros['hasta']);
-        }
-        if (isset($filtros['cohorte_id'])) {
-            $consulta->where('matriculas.cohorte_id', $filtros['cohorte_id']);
-        }
-        if (isset($filtros['programa_id'])) {
-            $consulta->whereIn('matriculas.cohorte_id', fn (Builder $cohortes) => $cohortes
-                ->select('id')->from('cohortes')->where('programa_id', $filtros['programa_id']));
-        }
-
-        return $consulta;
-    }
-
-    private function seccionPorEstado(array $filtros, int $total): array
-    {
-        $cantidades = $this->consulta($filtros)
-            ->selectRaw('matriculas.estado as clave, count(*) as cantidad')
-            ->groupBy('matriculas.estado')
-            ->pluck('cantidad', 'clave');
-
-        $filas = array_map(fn (EstadoMatricula $estado) => $this->fila($estado->label(), (int) ($cantidades[$estado->value] ?? 0), $total), EstadoMatricula::cases());
-
-        return $this->seccion('Matrículas por estado', 'Estado', $filas);
-    }
-
-    private function seccionPorOrigen(array $filtros, int $total): array
-    {
-        $cantidades = $this->consulta($filtros)
-            ->selectRaw('matriculas.origen as clave, count(*) as cantidad')
-            ->groupBy('matriculas.origen')
-            ->pluck('cantidad', 'clave');
-
-        $filas = array_map(fn (OrigenMatricula $origen) => $this->fila($origen->label(), (int) ($cantidades[$origen->value] ?? 0), $total), OrigenMatricula::cases());
-
-        return $this->seccion('Matrículas por origen', 'Origen', $filas);
-    }
-
-    private function seccionPorCohorte(array $filtros, int $total): array
-    {
-        $grupos = $this->consulta($filtros)
-            ->leftJoin('cohortes', 'cohortes.id', '=', 'matriculas.cohorte_id')
-            ->leftJoin('programas', 'programas.id', '=', 'cohortes.programa_id')
-            ->selectRaw('matriculas.cohorte_id, cohortes.nombre as cohorte, programas.nombre as programa, count(*) as cantidad')
-            ->groupBy('matriculas.cohorte_id', 'cohortes.nombre', 'programas.nombre')
-            ->orderByRaw('matriculas.cohorte_id is null')
-            ->orderBy('programas.nombre')
-            ->orderBy('cohortes.nombre')
-            ->orderBy('matriculas.cohorte_id')
+        return Matricula::query()
+            ->with(['estudiante:id,nombres,apellidos', 'cohorte:id,programa_id,nombre', 'cohorte.programa:id,nombre',
+                'inscripciones.grupo:id,nombre,modulo_id', 'inscripciones.grupo.modulo:id,nombre'])
+            ->withCount('transacciones')
+            ->withSum(['transacciones as saldo' => fn ($q) => $q->whereIn('estado', self::POR_PAGAR)], 'monto')
+            ->when($filtros['modulo_id'] ?? null, fn ($q, $id) => $q->whereHas('inscripciones.grupo', fn ($g) => $g->where('modulo_id', $id)))
+            // "Al día" es quien tiene pagos registrados y ninguno por pagar.
+            ->when($filtros['saldo'] ?? null, fn ($q, $saldo) => $saldo === 'con'
+                ? $q->whereHas('transacciones', fn ($t) => $t->whereIn('estado', self::POR_PAGAR))
+                : $q->whereHas('transacciones')->whereDoesntHave('transacciones', fn ($t) => $t->whereIn('estado', self::POR_PAGAR)))
+            ->when($filtros['desde'] ?? null, fn ($q, $desde) => $q->whereDate('fecha_matricula', '>=', $desde))
+            ->when($filtros['hasta'] ?? null, fn ($q, $hasta) => $q->whereDate('fecha_matricula', '<=', $hasta))
+            ->when($filtros['cohorte_id'] ?? null, fn ($q, $id) => $q->where('cohorte_id', $id))
+            ->when($filtros['programa_id'] ?? null, fn ($q, $id) => $q->whereIn('cohorte_id', Cohorte::select('id')->where('programa_id', $id)))
+            ->when($filtros['estado'] ?? null, fn ($q, $estado) => $q->where('estado', $estado))
+            ->when($filtros['origen'] ?? null, fn ($q, $origen) => $q->where('origen', $origen))
+            ->orderBy($estudiante('apellidos'))
+            ->orderBy($estudiante('nombres'))
+            ->orderByDesc('fecha_matricula')
+            ->orderBy('id')
             ->get();
+    }
 
-        $filas = $grupos->map(fn ($grupo) => [
-            $grupo->cohorte_id === null ? null : $grupo->programa,
-            $grupo->cohorte_id === null ? 'Sin cohorte' : $grupo->cohorte,
-            (int) $grupo->cantidad,
-            Reporte::porcentaje((int) $grupo->cantidad, $total),
-        ])->all();
-
+    private function listado(Collection $matriculas): array
+    {
         return [
-            'titulo' => 'Matrículas por cohorte',
+            'titulo' => 'Matrículas',
             'columnas' => [
+                ['titulo' => 'Estudiante', 'tipo' => 'texto'],
                 ['titulo' => 'Programa', 'tipo' => 'texto'],
-                ['titulo' => 'Cohorte', 'tipo' => 'texto'],
-                ['titulo' => 'Cantidad', 'tipo' => 'entero'],
-                ['titulo' => 'Porcentaje', 'tipo' => 'porcentaje'],
+                ['titulo' => 'Edición', 'tipo' => 'texto'],
+                ['titulo' => 'Estado', 'tipo' => 'texto'],
+                ['titulo' => 'Origen', 'tipo' => 'texto'],
+                ['titulo' => 'Fecha de matrícula', 'tipo' => 'fecha'],
+                ['titulo' => 'Fecha de retiro', 'tipo' => 'fecha'],
+                ['titulo' => 'Módulo', 'tipo' => 'texto'],
+                ['titulo' => 'Grupo', 'tipo' => 'texto'],
+                ['titulo' => 'Saldo pendiente (Bs)', 'tipo' => 'monto'],
             ],
-            'filas' => $filas,
+            'filas' => $matriculas->map(fn (Matricula $matricula) => [
+                trim("{$matricula->estudiante->nombres} {$matricula->estudiante->apellidos}"),
+                $matricula->cohorte?->programa?->nombre,
+                $matricula->cohorte?->nombre ?? 'Sin cohorte',
+                $matricula->estado->label(),
+                $matricula->origen->label(),
+                $matricula->fecha_matricula,
+                $matricula->fecha_retiro,
+                // Módulo y grupo van en el mismo orden para que se correspondan.
+                $this->unir($matricula, fn ($grupo) => $grupo->modulo?->nombre),
+                $this->unir($matricula, fn ($grupo) => $grupo->nombre),
+                $matricula->transacciones_count ? round((float) $matricula->saldo, 2) : null,
+            ])->all(),
         ];
     }
 
-    private function fila(string $etiqueta, int $cantidad, int $total): array
+    private function unir(Matricula $matricula, callable $dato): ?string
     {
-        return [$etiqueta, $cantidad, Reporte::porcentaje($cantidad, $total)];
-    }
+        $grupos = $matricula->inscripciones->pluck('grupo')->filter()
+            ->sortBy(fn ($grupo) => [$grupo->modulo?->nombre, $grupo->nombre]);
 
-    private function seccion(string $titulo, string $primeraColumna, array $filas): array
-    {
-        return [
-            'titulo' => $titulo,
-            'columnas' => [
-                ['titulo' => $primeraColumna, 'tipo' => 'texto'],
-                ['titulo' => 'Cantidad', 'tipo' => 'entero'],
-                ['titulo' => 'Porcentaje', 'tipo' => 'porcentaje'],
-            ],
-            'filas' => $filas,
-        ];
+        return $grupos->map($dato)->implode(', ') ?: null;
     }
 
     private function describirFiltros(array $filtros): array
     {
-        $fecha = fn (?string $valor) => $valor ? Carbon::createFromFormat('Y-m-d', $valor)->format('d/m/Y') : 'Todos';
+        $fecha = fn (?string $valor) => $valor ? Carbon::createFromFormat('Y-m-d', $valor)->format('d/m/Y') : 'Todas';
 
         return [
+            ['etiqueta' => 'Programa', 'valor' => isset($filtros['programa_id']) ? Programa::find($filtros['programa_id'])?->nombre ?? 'Todos' : 'Todos'],
+            ['etiqueta' => 'Edición', 'valor' => isset($filtros['cohorte_id']) ? Cohorte::find($filtros['cohorte_id'])?->nombre ?? 'Todas' : 'Todas'],
+            ['etiqueta' => 'Estado', 'valor' => EstadoMatricula::tryFrom($filtros['estado'] ?? '')?->label() ?? 'Todos'],
+            ['etiqueta' => 'Origen', 'valor' => OrigenMatricula::tryFrom($filtros['origen'] ?? '')?->label() ?? 'Todos'],
             ['etiqueta' => 'Fecha de matrícula desde', 'valor' => $fecha($filtros['desde'] ?? null)],
             ['etiqueta' => 'Fecha de matrícula hasta', 'valor' => $fecha($filtros['hasta'] ?? null)],
-            ['etiqueta' => 'Programa', 'valor' => isset($filtros['programa_id']) ? Programa::find($filtros['programa_id'])?->nombre ?? 'Todos' : 'Todos'],
-            ['etiqueta' => 'Cohorte', 'valor' => isset($filtros['cohorte_id']) ? Cohorte::find($filtros['cohorte_id'])?->nombre ?? 'Todos' : 'Todos'],
+            ['etiqueta' => 'Módulo', 'valor' => isset($filtros['modulo_id']) ? Modulo::find($filtros['modulo_id'])?->nombre ?? 'Todos' : 'Todos'],
+            ['etiqueta' => 'Saldo', 'valor' => self::SALDOS[$filtros['saldo'] ?? ''] ?? 'Todos'],
         ];
     }
 }

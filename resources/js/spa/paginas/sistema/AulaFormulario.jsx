@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import Campo, { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import { useToast } from '../../componentes/ToastContext';
+import useEnfocarError from '../../hooks/useEnfocarError';
 
 const VACIO = { nombre: '', capacidad: '' };
 
@@ -18,6 +20,7 @@ export default function AulaFormulario() {
     const [datos, setDatos] = useState(VACIO);
     const [errores, setErrores] = useState({});
     const [aviso, setAviso] = useState(null);
+    useEnfocarError(errores, setAviso);
     const [cargando, setCargando] = useState(editando);
     const [noDisponible, setNoDisponible] = useState(false);
     const [enviando, setEnviando] = useState(false);
@@ -59,7 +62,6 @@ export default function AulaFormulario() {
         } catch (error) {
             if (error instanceof ErrorDeValidacion) {
                 setErrores(Object.fromEntries(Object.entries(error.errores).map(([c, l]) => [c, l[0]])));
-                setAviso('Revisa los campos marcados.');
             } else {
                 setAviso(error.message);
             }
@@ -79,9 +81,9 @@ export default function AulaFormulario() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {!noDisponible && (

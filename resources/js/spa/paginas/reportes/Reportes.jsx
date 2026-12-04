@@ -1,47 +1,98 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { claveCache, guardarCache, leerCache } from '../../api/cache';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AtajosDeFecha from '../../componentes/AtajosDeFecha';
+import AvisoError from '../../componentes/AvisoError';
 import { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
+import BarrasRanking from '../../componentes/graficos/BarrasRanking';
+import GrupoDeFiltro from '../../componentes/GrupoDeFiltro';
 import Icono from '../../componentes/Icono';
+import Insignia from '../../componentes/Insignia';
 import Paginacion from '../../componentes/Paginacion';
+import RangoDeFechas from '../../componentes/RangoDeFechas';
+import SelectorBuscable from '../../componentes/SelectorBuscable';
 import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
+import vacioDeLista from '../../componentes/vacioDeLista';
 import usePaginaLocal from '../../hooks/usePaginaLocal';
+import { PERIODOS, periodoAplicado, rangoDePeriodo } from '../../lib/fechas';
+import { graficoDe } from '../../lib/graficoDeReporte';
+import { vistaEnPantalla } from '../../lib/reporteEnPantalla';
 
 const REPORTES = [
     {
         clave: 'matriculas',
         etiqueta: 'Matrículas',
-        subtitulo: 'Distribución por estado, origen y cohorte según el período elegido.',
+        subtitulo: 'Estudiantes matriculados según fecha, programa, edición, módulo, estado, origen y saldo.',
         fechas: true,
-        labelDesde: 'Fecha de matrícula desde',
+        etiquetaFechas: 'Fecha de matrícula',
         programa: true,
-        estado: false,
+        estado: true,
         cohorte: true,
+        modulo: true,
+        extras: [
+            { campo: 'origen', etiqueta: 'Origen', opciones: 'origenes' },
+            { campo: 'saldo', etiqueta: 'Saldo', opciones: 'saldos' },
+        ],
     },
     {
         clave: 'ocupacion',
-        etiqueta: 'Ocupación de grupos',
-        subtitulo: 'Inscritos activos frente al cupo mínimo definido por grupo.',
+        etiqueta: 'Grupos',
+        orden: 'Fecha',
+        notaPeriodo: 'El período elige los grupos que funcionaron en esas fechas; los inscritos son todos los del grupo.',
+        subtitulo: 'Grupos según período, edición, docente, módulo, aula, estado, tipo y modalidad.',
         fechas: true,
-        labelDesde: 'Período desde',
-        programa: false,
+        etiquetaFechas: 'Período',
         estado: true,
         cohorte: true,
+        docente: true,
+        modulo: true,
+        aula: true,
+        extras: [
+            { campo: 'tipo', etiqueta: 'Tipo', opciones: 'tipos' },
+            { campo: 'modalidad', etiqueta: 'Modalidad', opciones: 'modalidades' },
+        ],
     },
     {
-        clave: 'catalogo',
-        etiqueta: 'Catálogo y oferta',
-        subtitulo: 'Estado comercial de programas, módulos libres y oferta visible para el CRM.',
-        fechas: false,
-        programa: false,
-        estado: false,
-        cohorte: false,
+        clave: 'ediciones',
+        etiqueta: 'Ediciones',
+        orden: 'Programa',
+        notaPeriodo: 'El período elige las ediciones que funcionaron en esas fechas; las matrículas son todas las de la edición.',
+        subtitulo: 'Ediciones de cada programa con su período, grupos y matrículas.',
+        fechas: true,
+        etiquetaFechas: 'Período',
+        programa: true,
+        estado: true,
+    },
+    {
+        clave: 'usuarios',
+        etiqueta: 'Usuarios',
+        subtitulo: 'Usuarios según rol, estado, fecha de registro y último acceso.',
+        fechas: true,
+        etiquetaFechas: 'Registro',
+        rol: true,
+        estado: true,
+        sinAcceso: true,
+    },
+    {
+        clave: 'estudiantes-crm',
+        etiqueta: 'Estudiantes del CRM',
+        subtitulo: 'Estudiantes llegados del CRM según ciudad, profesión, cómo llegó, estado y fecha de registro.',
+        fechas: true,
+        etiquetaFechas: 'Registro',
+        estado: true,
+        crm: true,
     },
 ];
+
+// Enlaces guardados de reportes que ahora son parte de "Matrículas".
+const CLAVES_ANTERIORES = { 'matriculas-nominal': 'matriculas', catalogo: 'matriculas' };
+
+const CAMPOS_FILTRO = ['desde', 'hasta', 'programa_id', 'rol', 'estado', 'cohorte_id', 'docente_id', 'modulo_id', 'aula_id',
+    'origen', 'saldo', 'ciudad', 'profesion', 'tipo', 'modalidad', 'orden', 'sin_acceso_desde'];
 
 const ETIQUETA_ESTADO = {
     programado: 'Programado',
@@ -50,18 +101,20 @@ const ETIQUETA_ESTADO = {
     cancelado: 'Cancelado',
 };
 
-/** Los totales y las descargas usan todas las filas: solo se pagina lo que se ve. */
-function SeccionReporte({ seccion, avisoSinDatos }) {
-    const pagina = usePaginaLocal(seccion.filas);
+const claseLista = `${claseControl} min-h-9! w-64! max-w-full rounded-full! py-1! text-sm text-ellipsis`;
+
+/** El total y las descargas usan todas las filas: solo se pagina lo que se ve. */
+function SeccionReporte({ clave, seccion, avisoSinDatos }) {
+    const vista = vistaEnPantalla(clave, seccion);
+    const pagina = usePaginaLocal(vista.filas);
 
     return (
-        <div>
-            <h2 className="mb-3 text-lg font-semibold">{seccion.titulo}</h2>
+        <section aria-label={seccion.titulo}>
             <TablaDatos
                 caption={seccion.titulo}
-                columnas={seccion.columnas.map((c) => ({
+                columnas={vista.columnas.map((c) => ({
                     etiqueta: c.titulo,
-                    alinear: c.tipo === 'entero' || c.tipo === 'porcentaje' ? 'derecha' : 'izquierda',
+                    alinear: c.numerica ? 'derecha' : 'izquierda',
                 }))}
                 vacio={seccion.filas.length === 0}
                 vacioIcono="reportes"
@@ -70,40 +123,48 @@ function SeccionReporte({ seccion, avisoSinDatos }) {
             >
                 {pagina.visibles.map((fila, i) => (
                     <tr key={i} className="transition-colors hover:bg-(--color-superficie-2)/60">
-                        {fila.map((celda, j) => {
-                            const esNum =
-                                seccion.columnas[j]?.tipo === 'entero' ||
-                                seccion.columnas[j]?.tipo === 'porcentaje';
-                            return (
-                                <td
-                                    key={j}
-                                    className={`px-6 py-4 text-sm ${esNum ? 'text-right tabular-nums' : ''}`}
-                                >
-                                    {celda}
-                                </td>
-                            );
-                        })}
+                        {fila.map((celda, j) => (
+                            <td
+                                key={j}
+                                className={`px-4 py-3.5 text-sm ${vista.columnas[j].numerica ? 'text-right tabular-nums' : ''}`}
+                            >
+                                <span className="inline-flex flex-wrap items-center gap-2">
+                                    {celda.texto}
+                                    {celda.insignia && <Insignia tono={celda.insignia.tono}>{celda.insignia.texto}</Insignia>}
+                                </span>
+                                {celda.barra !== undefined && (
+                                    // El valor ya está escrito arriba: la barra solo ayuda a comparar.
+                                    <span
+                                        aria-hidden="true"
+                                        className="mt-1 block h-1.5 w-24 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--color-acento)_12%,transparent)]"
+                                    >
+                                        <span
+                                            className="block h-full rounded-full bg-(--color-acento)"
+                                            style={{ width: `${celda.barra * 100}%` }}
+                                        />
+                                    </span>
+                                )}
+                                {celda.detalle && (
+                                    <span className={`block text-xs text-(--color-texto-suave) ${celda.detalleFijo ? 'whitespace-pre' : ''}`}>
+                                        {celda.detalle}
+                                    </span>
+                                )}
+                            </td>
+                        ))}
                     </tr>
                 ))}
             </TablaDatos>
-            <Paginacion meta={pagina.meta} irAPagina={pagina.irAPagina} cambiarTamano={pagina.cambiarTamano} sustantivo="filas" />
-        </div>
+            <Paginacion meta={pagina.meta} irAPagina={pagina.irAPagina} cambiarTamano={pagina.cambiarTamano} sustantivo="registros" />
+        </section>
     );
 }
 
 export default function Reportes() {
     const { mostrar } = useToast();
     const [parametros, setParametros] = useSearchParams();
-    const activo = parametros.get('r') ?? 'matriculas';
-    const definicion = REPORTES.find((r) => r.clave === activo) ?? REPORTES[0];
-
-    const [borrador, setBorrador] = useState({
-        desde: parametros.get('desde') ?? '',
-        hasta: parametros.get('hasta') ?? '',
-        programa_id: parametros.get('programa_id') ?? '',
-        estado: parametros.get('estado') ?? '',
-        cohorte_id: parametros.get('cohorte_id') ?? '',
-    });
+    const pedido = parametros.get('r') ?? 'matriculas';
+    const definicion = REPORTES.find((r) => r.clave === (CLAVES_ANTERIORES[pedido] ?? pedido)) ?? REPORTES[0];
+    const activo = definicion.clave;
 
     const [reporte, setReporte] = useState(null);
     const [opciones, setOpciones] = useState({});
@@ -112,24 +173,18 @@ export default function Reportes() {
     const [cargando, setCargando] = useState(true);
     const [descargando, setDescargando] = useState(null);
 
-    useEffect(() => {
-        setBorrador({
-            desde: parametros.get('desde') ?? '',
-            hasta: parametros.get('hasta') ?? '',
-            programa_id: parametros.get('programa_id') ?? '',
-            estado: parametros.get('estado') ?? '',
-            cohorte_id: parametros.get('cohorte_id') ?? '',
-        });
-    }, [parametros]);
-
     const consulta = new URLSearchParams();
-    for (const campo of ['desde', 'hasta', 'programa_id', 'estado', 'cohorte_id']) {
+    for (const campo of CAMPOS_FILTRO) {
         const valor = parametros.get(campo);
         if (valor) consulta.set(campo, valor);
     }
     const query = consulta.toString();
 
+    // Al filtrar seguido, una respuesta vieja no debe pisar a la última.
+    const turno = useRef(0);
+
     const cargar = useCallback(async (clave, q) => {
+        const mio = ++turno.current;
         const llave = claveCache(`/reportes/${clave}`, q);
         const enCache = leerCache(llave);
         if (enCache) {
@@ -144,18 +199,20 @@ export default function Reportes() {
         try {
             const { data } = await cliente.get(`/reportes/${clave}${q ? `?${q}` : ''}`);
             guardarCache(llave, data);
+            if (mio !== turno.current) return;
             setReporte(data);
             if (data.opciones) setOpciones(data.opciones);
         } catch (error) {
+            if (mio !== turno.current) return;
             if (!enCache) setReporte(null);
             if (error instanceof ErrorDeValidacion) {
+                // Se muestran junto a su filtro, sin repetirlos en un aviso general.
                 setErrores(Object.fromEntries(Object.entries(error.errores).map(([c, l]) => [c, l[0]])));
-                setAviso('Revisa los filtros seleccionados.');
             } else if (!enCache) {
                 setAviso(error.message);
             }
         } finally {
-            setCargando(false);
+            if (mio === turno.current) setCargando(false);
         }
     }, []);
 
@@ -163,14 +220,17 @@ export default function Reportes() {
         cargar(activo, query);
     }, [cargar, activo, query]);
 
-    function aplicarFiltros(e) {
-        e.preventDefault();
-        const siguiente = new URLSearchParams({ r: activo });
-        for (const campo of ['desde', 'hasta', 'programa_id', 'estado', 'cohorte_id']) {
-            if (borrador[campo]) siguiente.set(campo, borrador[campo]);
+    function filtrarVarios(cambios) {
+        const siguiente = new URLSearchParams(parametros);
+        siguiente.set('r', activo);
+        for (const [campo, valor] of Object.entries(cambios)) {
+            if (valor) siguiente.set(campo, valor);
+            else siguiente.delete(campo);
         }
         setParametros(siguiente);
     }
+
+    const filtrar = (campo, valor) => filtrarVarios({ [campo]: valor });
 
     function quitarFiltros() {
         setParametros(new URLSearchParams({ r: activo }));
@@ -210,11 +270,113 @@ export default function Reportes() {
         }
     }
 
+    const grafico = reporte && graficoDe(activo, reporte.secciones[0]);
+    const puedeDescargar = !cargando && reporte && !aviso && Object.keys(errores).length === 0;
+    const filtro = (campo) => parametros.get(campo) ?? '';
+
+    const porNombre = (lista) => (lista ?? []).map((o) => [String(o.id), o.nombre]);
+
+    const porValor = (lista) => (lista ?? []).map((o) => [o.value, o.label]);
+
+    const listas = [
+        definicion.programa && {
+            campo: 'programa_id',
+            etiqueta: 'Programa',
+            todos: 'Todos los programas',
+            opciones: (opciones.programas ?? []).map((p) => [String(p.id), p.nombre]),
+        },
+        definicion.cohorte && {
+            campo: 'cohorte_id',
+            etiqueta: 'Edición',
+            todos: 'Todas las ediciones',
+            opciones: (opciones.cohortes ?? []).map((c) => [
+                String(c.id),
+                c.programa?.nombre ? `${c.programa.nombre} · ${c.nombre}` : c.nombre,
+            ]),
+        },
+        definicion.docente && {
+            campo: 'docente_id',
+            etiqueta: 'Docente',
+            todos: 'Todos los docentes',
+            opciones: porNombre(opciones.docentes),
+        },
+        definicion.modulo && {
+            campo: 'modulo_id',
+            etiqueta: 'Módulo',
+            todos: 'Todos los módulos',
+            opciones: porNombre(opciones.modulos),
+        },
+        definicion.aula && {
+            campo: 'aula_id',
+            etiqueta: 'Aula',
+            todos: 'Todas las aulas',
+            opciones: porNombre(opciones.aulas),
+        },
+        ...(definicion.crm
+            ? [
+                  { campo: 'ciudad', etiqueta: 'Ciudad', todos: 'Todas las ciudades', opciones: porValor(opciones.ciudades) },
+                  { campo: 'profesion', etiqueta: 'Profesión', todos: 'Todas las profesiones', opciones: porValor(opciones.profesiones) },
+                  // Con muchos valores posibles, mejor una lista que una fila de botones.
+                  { campo: 'origen', etiqueta: 'Cómo llegó', todos: 'Cómo llegó: todos', opciones: porValor(opciones.origenes) },
+              ]
+            : []),
+    ].filter(Boolean);
+
+    const grupos = [
+        definicion.rol && {
+            campo: 'rol',
+            etiqueta: 'Rol',
+            opciones: (opciones.roles ?? []).map((o) => [o.value, o.label]),
+        },
+        definicion.estado && {
+            campo: 'estado',
+            etiqueta: 'Estado',
+            opciones: (opciones.estados ?? []).map((o) =>
+                typeof o === 'string' ? [o, ETIQUETA_ESTADO[o] ?? o] : [o.value, o.label],
+            ),
+        },
+        ...(definicion.extras ?? []).map((extra) => ({
+            campo: extra.campo,
+            etiqueta: extra.etiqueta,
+            todos: extra.campo === 'modalidad' ? 'Todas' : 'Todos',
+            opciones: (opciones[extra.opciones] ?? []).map((o) => [o.value, o.label]),
+        })),
+        definicion.orden && {
+            campo: 'orden',
+            etiqueta: 'Orden',
+            todos: definicion.orden,
+            opciones: (opciones.ordenes ?? []).map((o) => [o.value, o.label]),
+        },
+    ].filter(Boolean);
+
+    const errorDe = (campo) =>
+        errores[campo] && (
+            <p className="campo-error">
+                <Icono nombre="alerta" className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{errores[campo]}</span>
+            </p>
+        );
+
     return (
         <section>
             <EncabezadoPagina
                 titulo="Reportes"
                 subtitulo={definicion.subtitulo}
+                acciones={[
+                    ['pdf', 'PDF', 'documento'],
+                    ['excel', 'Excel', 'guardar'],
+                ].map(([formato, nombre, icono]) => (
+                    <button
+                        key={formato}
+                        type="button"
+                        disabled={!puedeDescargar || descargando !== null}
+                        onClick={() => descargar(formato)}
+                        className="btn btn-secundario"
+                    >
+                        <Icono nombre={icono} className="h-4 w-4 opacity-70" />
+                        {descargando === formato ? `Generando ${nombre}…` : `Descargar ${nombre}`}
+                    </button>
+                ))}
             />
 
             <nav
@@ -244,201 +406,144 @@ export default function Reportes() {
                 })}
             </nav>
 
-            {(definicion.fechas || definicion.programa || definicion.estado || definicion.cohorte) && (
-                <form onSubmit={aplicarFiltros} noValidate className="superficie mb-6 rounded-xl p-6 shadow-sm">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        {definicion.fechas && (
-                            <>
-                                <label>
-                                    <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                        {definicion.labelDesde}
-                                    </span>
-                                    <input
-                                        type="date"
-                                        className={claseControl}
-                                        value={borrador.desde}
-                                        onChange={(e) => setBorrador((b) => ({ ...b, desde: e.target.value }))}
-                                    />
-                                    {errores.desde && (
-                                        <span className="mt-1 block text-xs text-(--color-error)">{errores.desde}</span>
-                                    )}
-                                </label>
-                                <label>
-                                    <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                        Hasta
-                                    </span>
-                                    <input
-                                        type="date"
-                                        className={claseControl}
-                                        value={borrador.hasta}
-                                        onChange={(e) => setBorrador((b) => ({ ...b, hasta: e.target.value }))}
-                                    />
-                                    {errores.hasta && (
-                                        <span className="mt-1 block text-xs text-(--color-error)">{errores.hasta}</span>
-                                    )}
-                                </label>
-                            </>
-                        )}
-
-                        {definicion.programa && (
-                            <label>
-                                <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                    Programa
-                                </span>
-                                <select
-                                    className={claseControl}
-                                    value={borrador.programa_id}
-                                    onChange={(e) => setBorrador((b) => ({ ...b, programa_id: e.target.value }))}
-                                >
-                                    <option value="">Todos</option>
-                                    {(opciones.programas ?? []).map((p) => (
-                                        <option key={p.id} value={p.id}>
-                                            {p.nombre}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errores.programa_id && (
-                                    <span className="mt-1 block text-xs text-(--color-error)">{errores.programa_id}</span>
-                                )}
+            <div className="superficie mb-6 flex flex-col gap-4 rounded-2xl p-4 shadow-sm">
+                <div className="flex flex-wrap items-start gap-3">
+                    {definicion.fechas && (
+                        <AtajosDeFecha
+                            etiqueta="Períodos"
+                            opciones={PERIODOS}
+                            activo={periodoAplicado(filtro('desde'), filtro('hasta'))}
+                            rangoDe={rangoDePeriodo}
+                            alElegir={filtrarVarios}
+                        />
+                    )}
+                    {definicion.fechas && (
+                        <div className="max-w-full">
+                            <RangoDeFechas
+                                etiqueta={definicion.etiquetaFechas}
+                                desde={filtro('desde')}
+                                hasta={filtro('hasta')}
+                                alCambiar={filtrar}
+                            />
+                            {errorDe('desde')}
+                            {errorDe('hasta')}
+                        </div>
+                    )}
+                    {listas.map((l) => (
+                        <div key={l.campo} className="max-w-full">
+                            <SelectorBuscable
+                                aria-label={l.etiqueta}
+                                aria-invalid={errores[l.campo] ? true : undefined}
+                                className={claseLista}
+                                valor={filtro(l.campo)}
+                                opciones={l.opciones.map(([id, etiqueta]) => ({ id, etiqueta }))}
+                                texto={(o) => o.etiqueta}
+                                vacio={l.todos}
+                                onElegir={(id) => filtrar(l.campo, id)}
+                            />
+                            {errorDe(l.campo)}
+                        </div>
+                    ))}
+                    {definicion.sinAcceso && (
+                        <div className="max-w-full">
+                            <label className="flex flex-wrap items-center gap-2 rounded-3xl border border-(--color-borde) px-4 py-0.5 text-sm text-(--color-texto-suave) focus-within:border-(--color-acento) focus-within:ring-2 focus-within:ring-(--color-realce)/30">
+                                <span className="font-medium">Sin ingresar desde</span>
+                                <input
+                                    type="date"
+                                    className="cursor-pointer bg-transparent py-1 text-sm text-(--color-texto) focus:outline-none"
+                                    value={filtro('sin_acceso_desde')}
+                                    onChange={(e) => filtrar('sin_acceso_desde', e.target.value)}
+                                />
                             </label>
-                        )}
-
-                        {definicion.estado && (
-                            <label>
-                                <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                    Estado del grupo
-                                </span>
-                                <select
-                                    className={claseControl}
-                                    value={borrador.estado}
-                                    onChange={(e) => setBorrador((b) => ({ ...b, estado: e.target.value }))}
-                                >
-                                    <option value="">Todos</option>
-                                    {(opciones.estados ?? []).map((est) => {
-                                        const valor = typeof est === 'string' ? est : est.value;
-                                        return (
-                                            <option key={valor} value={valor}>
-                                                {ETIQUETA_ESTADO[valor] ?? valor}
-                                            </option>
-                                        );
-                                    })}
-                                </select>
-                                {errores.estado && (
-                                    <span className="mt-1 block text-xs text-(--color-error)">{errores.estado}</span>
-                                )}
-                            </label>
-                        )}
-
-                        {definicion.cohorte && (
-                            <label>
-                                <span className="mb-1.5 block text-xs font-semibold text-(--color-texto-suave)">
-                                    Cohorte
-                                </span>
-                                <select
-                                    className={claseControl}
-                                    value={borrador.cohorte_id}
-                                    onChange={(e) => setBorrador((b) => ({ ...b, cohorte_id: e.target.value }))}
-                                >
-                                    <option value="">Todas</option>
-                                    {(opciones.cohortes ?? []).map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.programa?.nombre ? `${c.programa.nombre} · ${c.nombre}` : c.nombre}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errores.cohorte_id && (
-                                    <span className="mt-1 block text-xs text-(--color-error)">{errores.cohorte_id}</span>
-                                )}
-                            </label>
-                        )}
-                    </div>
-
-                    <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-(--color-borde) pt-4">
-                        <button type="submit" className="btn btn-primario">
-                            Aplicar filtros
-                        </button>
-                        <button type="button" onClick={quitarFiltros} className="btn btn-secundario">
-                            Quitar filtros
-                        </button>
-                    </div>
-                </form>
-            )}
-
-            {!cargando && reporte && !aviso && (
-                <div className="mb-6 flex flex-wrap gap-3">
-                    <button
-                        type="button"
-                        disabled={descargando !== null}
-                        onClick={() => descargar('pdf')}
-                        className="btn btn-secundario"
-                    >
-                        <Icono nombre="documento" className="h-4 w-4 opacity-70" />
-                        {descargando === 'pdf' ? 'Generando PDF…' : 'Descargar PDF'}
-                    </button>
-                    <button
-                        type="button"
-                        disabled={descargando !== null}
-                        onClick={() => descargar('excel')}
-                        className="btn btn-secundario"
-                    >
-                        <Icono nombre="guardar" className="h-4 w-4 opacity-70" />
-                        {descargando === 'excel' ? 'Generando Excel…' : 'Descargar Excel'}
-                    </button>
+                            {errorDe('sin_acceso_desde')}
+                        </div>
+                    )}
                 </div>
-            )}
+
+                {definicion.notaPeriodo && (filtro('desde') || filtro('hasta')) && (
+                    <p className="flex items-start gap-2 text-xs text-(--color-texto-suave)">
+                        <Icono nombre="info" className="h-4 w-4 shrink-0" />
+                        <span>{definicion.notaPeriodo}</span>
+                    </p>
+                )}
+
+                {grupos.length > 0 && (
+                    <div className="flex flex-wrap items-start gap-x-8 gap-y-3 border-t border-(--color-borde) pt-4">
+                        {/* Van directo en la fila: cada control se mide contra ella. */}
+                        {grupos.map((g) => (
+                            <GrupoDeFiltro
+                                key={`${activo}-${g.campo}`}
+                                etiqueta={g.etiqueta}
+                                opciones={[['', g.todos ?? 'Todos'], ...g.opciones].map(([valor, etiqueta]) => ({
+                                    etiqueta,
+                                    activo: filtro(g.campo) === valor,
+                                    elegir: () => filtrar(g.campo, valor),
+                                }))}
+                            />
+                        ))}
+                        {query && (
+                            <button
+                                type="button"
+                                onClick={quitarFiltros}
+                                className="ml-auto cursor-pointer px-2 py-1.5 text-sm font-medium text-(--color-acento) hover:underline"
+                            >
+                                Quitar filtros
+                            </button>
+                        )}
+                        {grupos.some((g) => errores[g.campo]) && (
+                            <div className="w-full">
+                                {grupos.map((g) => (
+                                    <div key={g.campo}>{errorDe(g.campo)}</div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
 
             {aviso && (
-                <p role="alert" className="superficie mb-6 border-(--color-error) p-4 text-sm text-(--color-error)">
+                <AvisoError className="mb-6">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}
 
             {!cargando && reporte && (
-                <div aria-live="polite" className="space-y-8">
-                    <p className="text-sm text-(--color-texto-suave)">
-                        {reporte.titulo} · generado el {reporte.generado_en}
-                        {reporte.filtros_aplicados?.length > 0 && (
-                            <>
-                                {' · '}
-                                {reporte.filtros_aplicados.map((f) => `${f.etiqueta}: ${f.valor}`).join(' · ')}
-                            </>
-                        )}
-                    </p>
-
-                    {reporte.sin_datos && (
-                        <div
-                            role="status"
-                            className="rounded-xl border border-[color-mix(in_srgb,var(--color-aviso)_35%,transparent)] bg-(--color-aviso-fondo) px-5 py-4 text-sm font-medium text-(--color-aviso)"
-                        >
-                            {reporte.aviso_sin_datos}
-                        </div>
-                    )}
-
-                    {reporte.totales?.length > 0 && (
-                        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            {reporte.totales.map((t) => (
-                                <div
-                                    key={t.etiqueta}
-                                    className="superficie flex items-center justify-between gap-4 rounded-xl p-5 shadow-sm"
-                                >
-                                    <dt className="text-sm font-medium text-(--color-texto-suave)">
-                                        {t.etiqueta}
-                                    </dt>
-                                    <dd className="text-xl font-semibold tabular-nums">{t.valor}</dd>
-                                </div>
+                <div aria-live="polite" className="space-y-4">
+                    {reporte.sin_datos ? (
+                        <TablaDatos
+                            vacio
+                            vacioIcono="reportes"
+                            {...vacioDeLista({
+                                filtrado: query !== '',
+                                quitar: quitarFiltros,
+                                titulo: 'Todavía no hay registros',
+                                descripcion: 'El reporte se llenará cuando existan datos.',
+                            })}
+                        />
+                    ) : (
+                        <p className="text-sm text-(--color-texto-suave)">
+                            {reporte.totales.map((t, i) => (
+                                <span key={t.etiqueta}>
+                                    {i > 0 && ' · '}
+                                    {t.etiqueta}: <strong className="text-(--color-texto) tabular-nums">{t.valor}</strong>
+                                </span>
                             ))}
-                        </dl>
+                        </p>
                     )}
+
+                    {grafico && <BarrasRanking {...grafico} />}
 
                     {reporte.secciones.map((seccion) => (
                         <SeccionReporte
                             key={`${activo}|${query}|${seccion.titulo}`}
+                            clave={activo}
                             seccion={seccion}
                             avisoSinDatos={reporte.aviso_sin_datos}
                         />
                     ))}
+
                 </div>
             )}
         </section>

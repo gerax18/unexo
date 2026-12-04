@@ -1,12 +1,17 @@
 <?php
 
+use App\Http\Controllers\Api\Panel\OpcionesApiController;
+use App\Services\OpcionesService;
+use App\Http\Controllers\Api\ClienteCrmController;
 use App\Http\Controllers\Api\CrmCatalogoApiController;
 use App\Http\Controllers\Api\EstudianteConvertidoController;
 use App\Http\Controllers\Api\MatriculaApiController;
+use App\Http\Controllers\Api\Panel\AccesoApiController;
 use App\Http\Controllers\Api\Panel\AuditoriaApiController;
 use App\Http\Controllers\Api\Panel\AuthController;
 use App\Http\Controllers\Api\Panel\BuscadorApiController;
 use App\Http\Controllers\Api\Panel\CatalogoApiController;
+use App\Http\Controllers\Api\Panel\ClienteCrmPanelApiController;
 use App\Http\Controllers\Api\Panel\ComprobanteApiController;
 use App\Http\Controllers\Api\Panel\ConfiguracionApiController;
 use App\Http\Controllers\Api\Panel\InicioApiController;
@@ -16,12 +21,17 @@ use App\Http\Controllers\Api\Panel\MisClasesApiController;
 use App\Http\Controllers\Api\Panel\PagoApiController;
 use App\Http\Controllers\Api\Panel\PlanificacionApiController;
 use App\Http\Controllers\Api\Panel\ReporteApiController;
+use App\Http\Controllers\Api\Panel\SaludApiController;
+use App\Http\Controllers\Api\Panel\TemarioApiController;
 use App\Http\Controllers\Api\Panel\UsuarioApiController;
 use App\Http\Controllers\Api\StripeWebhookController;
+use App\Http\Middleware\ResponderSinEsperar;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('panel')->middleware('web')->group(function () {
     Route::post('login', [AuthController::class, 'login']);
+    Route::post('acceso/olvide', [AccesoApiController::class, 'olvide'])->middleware(['throttle:5,1', ResponderSinEsperar::class]);
+    Route::post('acceso/contrasena', [AccesoApiController::class, 'definir'])->middleware('throttle:10,1');
     Route::get('visitas', [AuditoriaApiController::class, 'visitas']);
     Route::post('visitas', [AuditoriaApiController::class, 'registrarVisita']);
 
@@ -47,6 +57,14 @@ Route::prefix('panel')->middleware('web')->group(function () {
 
         Route::get('inicio', [InicioApiController::class, 'inicio']);
         Route::get('catalogo-publico', [InicioApiController::class, 'catalogo']);
+        Route::get('catalogo-publico/programas/{programa}', [InicioApiController::class, 'detallePrograma'])->whereUuid('programa');
+        Route::get('catalogo-publico/modulos/{modulo}', [InicioApiController::class, 'detalleModulo'])->whereUuid('modulo');
+
+        Route::get('modulos/{modulo}/temario', [TemarioApiController::class, 'ver'])->whereUuid('modulo');
+        Route::middleware('rol:administrador,docente')->group(function () {
+            Route::post('modulos/{modulo}/temario', [TemarioApiController::class, 'subir'])->whereUuid('modulo');
+            Route::delete('modulos/{modulo}/temario', [TemarioApiController::class, 'quitar'])->whereUuid('modulo');
+        });
 
         Route::get('calendario', [MisClasesApiController::class, 'calendario'])->middleware('rol:docente,estudiante');
         Route::middleware('rol:docente')->group(function () {
@@ -66,7 +84,9 @@ Route::prefix('panel')->middleware('web')->group(function () {
         Route::get('catalogo/modulos/{modulo}', [CatalogoApiController::class, 'modulo'])->whereUuid('modulo');
 
         Route::middleware('rol:administrador')->group(function () {
+            Route::get('salud', SaludApiController::class);
             Route::get('catalogo/opciones', [CatalogoApiController::class, 'opciones']);
+            Route::get('opciones/{tipo}', OpcionesApiController::class)->whereIn('tipo', OpcionesService::TIPOS);
             Route::post('catalogo/programas', [CatalogoApiController::class, 'guardarPrograma']);
             Route::put('catalogo/programas/{programa}', [CatalogoApiController::class, 'actualizarPrograma'])->whereUuid('programa');
             Route::post('catalogo/programas/{programa}/modulos', [CatalogoApiController::class, 'agregarModulo'])->whereUuid('programa');
@@ -83,6 +103,8 @@ Route::prefix('panel')->middleware('web')->group(function () {
             Route::post('cohortes/{cohorte}/aperturar-grupos', [PlanificacionApiController::class, 'aperturarGrupos'])->whereUuid('cohorte');
             Route::patch('cohortes/{cohorte}/estado', [PlanificacionApiController::class, 'cambiarEstadoCohorte'])->whereUuid('cohorte');
 
+            Route::get('compras-crm', [MatriculaPanelApiController::class, 'comprasCrm']);
+            Route::get('clientes-crm', [ClienteCrmPanelApiController::class, 'index']);
             Route::get('matriculas/opciones', [MatriculaPanelApiController::class, 'opciones']);
             Route::get('matriculas', [MatriculaPanelApiController::class, 'index']);
             Route::post('matriculas', [MatriculaPanelApiController::class, 'store']);
@@ -104,9 +126,15 @@ Route::prefix('panel')->middleware('web')->group(function () {
             Route::get('reportes/ocupacion', [ReporteApiController::class, 'ocupacion']);
             Route::get('reportes/ocupacion/pdf', [ReporteApiController::class, 'ocupacionPdf']);
             Route::get('reportes/ocupacion/excel', [ReporteApiController::class, 'ocupacionExcel']);
-            Route::get('reportes/catalogo', [ReporteApiController::class, 'catalogo']);
-            Route::get('reportes/catalogo/pdf', [ReporteApiController::class, 'catalogoPdf']);
-            Route::get('reportes/catalogo/excel', [ReporteApiController::class, 'catalogoExcel']);
+            Route::get('reportes/usuarios', [ReporteApiController::class, 'usuarios']);
+            Route::get('reportes/usuarios/pdf', [ReporteApiController::class, 'usuariosPdf']);
+            Route::get('reportes/usuarios/excel', [ReporteApiController::class, 'usuariosExcel']);
+            Route::get('reportes/ediciones', [ReporteApiController::class, 'ediciones']);
+            Route::get('reportes/ediciones/pdf', [ReporteApiController::class, 'edicionesPdf']);
+            Route::get('reportes/ediciones/excel', [ReporteApiController::class, 'edicionesExcel']);
+            Route::get('reportes/estudiantes-crm', [ReporteApiController::class, 'estudiantesCrm']);
+            Route::get('reportes/estudiantes-crm/pdf', [ReporteApiController::class, 'estudiantesCrmPdf']);
+            Route::get('reportes/estudiantes-crm/excel', [ReporteApiController::class, 'estudiantesCrmExcel']);
 
             Route::get('aulas', [ConfiguracionApiController::class, 'aulas']);
             Route::get('aulas/{aula}', [ConfiguracionApiController::class, 'aula'])->whereUuid('aula');
@@ -129,6 +157,7 @@ Route::prefix('panel')->middleware('web')->group(function () {
             Route::get('usuarios/{usuario}', [UsuarioApiController::class, 'show'])->whereUuid('usuario');
             Route::put('usuarios/{usuario}', [UsuarioApiController::class, 'update'])->whereUuid('usuario');
             Route::patch('usuarios/{usuario}/estado', [UsuarioApiController::class, 'cambiarEstado'])->whereUuid('usuario');
+            Route::post('usuarios/{usuario}/enlace-acceso', [AccesoApiController::class, 'reenviar'])->whereUuid('usuario')->middleware('throttle:10,1');
         });
     });
 });
@@ -144,7 +173,8 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'cliente.api'])->group(function
     Route::get('crm/modulos', [CrmCatalogoApiController::class, 'modulos']);
     Route::get('crm/modulos/{modulo}', [CrmCatalogoApiController::class, 'modulo'])->whereUuid('modulo');
 
-    Route::post('estudiantes-convertidos', [EstudianteConvertidoController::class, 'store']);
+    Route::post('estudiantes-convertidos', [EstudianteConvertidoController::class, 'store'])->middleware(ResponderSinEsperar::class);
+    Route::post('clientes-crm', [ClienteCrmController::class, 'store']);
     Route::get('matriculas', [MatriculaApiController::class, 'index']);
     Route::get('matriculas/{matricula}', [MatriculaApiController::class, 'show'])->whereUuid('matricula');
 });

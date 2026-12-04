@@ -7,6 +7,7 @@ import Cargador from './componentes/Cargador';
 import Layout from './componentes/Layout';
 import RutaProtegida from './componentes/RutaProtegida';
 import Login from './paginas/Login';
+import CrearContrasena from './paginas/CrearContrasena';
 import Panel from './paginas/Panel';
 import Perfil from './paginas/Perfil';
 import UsuariosLista from './paginas/usuarios/Lista';
@@ -27,7 +28,9 @@ import GrupoDetalle from './paginas/planificacion/GrupoDetalle';
 import MatriculasLista from './paginas/matriculas/MatriculasLista';
 import MatriculaNueva from './paginas/matriculas/MatriculaNueva';
 import MatriculaDetalle from './paginas/matriculas/MatriculaDetalle';
+import ClientesCrm from './paginas/matriculas/ClientesCrm';
 import Reportes from './paginas/reportes/Reportes';
+import CatalogoDetalle from './paginas/CatalogoDetalle';
 import CatalogoPublico from './paginas/CatalogoPublico';
 import Calendario from './paginas/docencia/Calendario';
 import MisClases from './paginas/docencia/MisClases';
@@ -44,6 +47,11 @@ const ESTUDIANTE = ['estudiante'];
 function Rutas() {
     const { usuario, cargando } = useAuth();
 
+    // Se abre desde el correo, con o sin sesión iniciada.
+    if (window.location.pathname.endsWith('/crear-contrasena')) {
+        return <CrearContrasena />;
+    }
+
     if (cargando) {
         return <Cargador pantallaCompleta texto="Cargando" />;
     }
@@ -59,6 +67,8 @@ function Rutas() {
                 <Route path="perfil" element={<Perfil />} />
 
                 <Route path="catalogo" element={<CatalogoPublico />} />
+                <Route path="catalogo/programas/:id" element={<CatalogoDetalle tipo="programa" />} />
+                <Route path="catalogo/modulos/:id" element={<CatalogoDetalle tipo="modulo" />} />
                 <Route path="pagos" element={<Pagos />} />
                 <Route
                     path="calendario"
@@ -265,6 +275,15 @@ function Rutas() {
                     element={
                         <RutaProtegida roles={ADMIN}>
                             <AulaFormulario />
+                        </RutaProtegida>
+                    }
+                />
+
+                <Route
+                    path="clientes-crm"
+                    element={
+                        <RutaProtegida roles={ADMIN}>
+                            <ClientesCrm />
                         </RutaProtegida>
                     }
                 />

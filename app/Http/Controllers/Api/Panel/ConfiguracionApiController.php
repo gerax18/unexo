@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Panel;
 
+use App\Support\OrdenLista;
 use App\Support\TamanoPagina;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AulaRequest;
@@ -14,8 +15,7 @@ class ConfiguracionApiController extends Controller
 {
     public function aulas(): JsonResponse
     {
-        $pagina = Aula::withCount('grupos')
-            ->orderBy('nombre')
+        $pagina = OrdenLista::aplicar(Aula::withCount('grupos'), ['nombre'])
             ->paginate(TamanoPagina::elegido());
 
         return response()->json([
@@ -56,8 +56,7 @@ class ConfiguracionApiController extends Controller
 
     public function clientesApi(): JsonResponse
     {
-        $pagina = ClienteApi::withCount('tokens')
-            ->orderBy('nombre')
+        $pagina = OrdenLista::aplicar(ClienteApi::withCount('tokens'), ['nombre'])
             ->paginate(TamanoPagina::elegido());
 
         return response()->json([

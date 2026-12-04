@@ -29,7 +29,7 @@ class ReportePanelApiTest extends TestCase
     {
         $admin = $this->administrador();
 
-        foreach (['matriculas', 'ocupacion', 'catalogo'] as $reporte) {
+        foreach (['matriculas', 'ocupacion', 'usuarios'] as $reporte) {
             $this->actingAs($admin)->getJson("/api/panel/reportes/{$reporte}")
                 ->assertOk()
                 ->assertJsonStructure([
@@ -97,7 +97,7 @@ class ReportePanelApiTest extends TestCase
         $this->conDatos();
         $admin = $this->administrador();
 
-        foreach (['matriculas', 'ocupacion', 'catalogo'] as $tipo) {
+        foreach (['matriculas', 'ocupacion', 'usuarios'] as $tipo) {
             $pdf = $this->actingAs($admin)->get("/api/panel/reportes/{$tipo}/pdf");
             $pdf->assertOk();
             $this->assertStringContainsString('application/pdf', (string) $pdf->headers->get('Content-Type'));

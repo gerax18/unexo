@@ -31,28 +31,6 @@ class ReporteMatriculasTest extends TestCase
         }
     }
 
-    // RF-04 / CA-04
-    public function test_totales_y_porcentajes_por_estado(): void
-    {
-        $this->crear(2, ['estado' => EstadoMatricula::Pendiente]);
-        $this->crear(3, ['estado' => EstadoMatricula::Activo]);
-        $this->crear(1, ['estado' => EstadoMatricula::Retirado]);
-
-        $res = $this->actingAs($this->admin())->getJson('/api/panel/reportes/matriculas')->assertOk();
-        $reporte = $this->reporte();
-
-        $this->assertSame(6, $this->totalDe($reporte, 'Total de matrículas'));
-        $this->assertSame([
-            ['Pendiente de pago', 2, 33.3],
-            ['Activo (pagado)', 3, 50.0],
-            ['Retirado', 1, 16.7],
-        ], $this->filasDe($reporte, 'Matrículas por estado'));
-        $contenido = $res->getContent();
-        $this->assertStringContainsString('33,3 %', $contenido);
-        $this->assertStringContainsString('50,0 %', $contenido);
-        $this->assertStringContainsString('16,7 %', $contenido);
-    }
-
     // RF-30 / CA-39
     public function test_el_total_es_una_tarjeta_con_solo_el_numero(): void
     {
@@ -62,30 +40,6 @@ class ReporteMatriculasTest extends TestCase
 
         $this->assertSame(6, $res->json('totales.0.valor'));
         $this->assertStringNotContainsString('6 matrículas', $res->getContent());
-    }
-
-    // CA-36
-    public function test_los_porcentajes_no_se_ajustan_para_sumar_cien(): void
-    {
-        $this->matricula(['estado' => EstadoMatricula::Pendiente]);
-        $this->matricula(['estado' => EstadoMatricula::Activo]);
-        $this->matricula(['estado' => EstadoMatricula::Retirado]);
-
-        $porcentajes = array_column($this->filasDe($this->reporte(), 'Matrículas por estado'), 2);
-
-        $this->assertSame([33.3, 33.3, 33.3], $porcentajes);
-    }
-
-    // RF-05 / CA-05
-    public function test_desglose_por_origen_con_cantidad_y_porcentaje(): void
-    {
-        $this->crear(3, ['origen' => OrigenMatricula::Crm]);
-        $this->crear(1, ['origen' => OrigenMatricula::Manual]);
-
-        $this->assertSame([
-            ['Desde el CRM', 3, 75.0],
-            ['Carga manual', 1, 25.0],
-        ], $this->filasDe($this->reporte(), 'Matrículas por origen'));
     }
 
     // RF-06 / CA-06
@@ -140,34 +94,18 @@ class ReporteMatriculasTest extends TestCase
     }
 
     // RF-07 / CA-07
-    public function test_la_matricula_sin_cohorte_se_cuenta_bajo_sin_cohorte(): void
+    public function test_la_matricula_sin_cohorte_se_lista_bajo_sin_cohorte(): void
     {
         $programa = $this->programa(nombre: 'DEMO Diplomado');
         $cohorte = $this->cohorte($programa, 'DEMO Cohorte A');
         $this->matricula(['cohorte' => $cohorte]);
         $this->matricula();
 
-        $filas = $this->filasDe($this->reporte(), 'Matrículas por cohorte');
+        $filas = $this->filasDe($this->reporte(), 'Matrículas');
 
-        $this->assertSame([
-            ['DEMO Diplomado', 'DEMO Cohorte A', 1, 50.0],
-            [null, 'Sin cohorte', 1, 50.0],
-        ], $filas);
-    }
-
-    public function test_las_cohortes_se_ordenan_por_programa_y_cohorte_y_sin_cohorte_va_al_final(): void
-    {
-        $programaA = $this->programa(nombre: 'DEMO A');
-        $this->matricula();
-        $this->matricula(['cohorte' => $this->cohorte($this->programa(nombre: 'DEMO B'), 'DEMO Z')]);
-        $this->matricula(['cohorte' => $this->cohorte($programaA, 'DEMO Y')]);
-        $this->matricula(['cohorte' => $this->cohorte($programaA, 'DEMO X')]);
-
-        $filas = $this->filasDe($this->reporte(), 'Matrículas por cohorte');
-
-        $this->assertSame(
-            ['DEMO X', 'DEMO Y', 'DEMO Z', 'Sin cohorte'],
-            array_column($filas, 1),
+        $this->assertEqualsCanonicalizing(
+            [['DEMO Diplomado', 'DEMO Cohorte A'], [null, 'Sin cohorte']],
+            array_map(fn (array $fila) => [$fila[1], $fila[2]], $filas),
         );
     }
 
@@ -197,7 +135,10 @@ class ReporteMatriculasTest extends TestCase
     // RNF-05
     public function test_las_etiquetas_de_estado_y_origen_son_las_del_sistema(): void
     {
-        $this->matricula();
+        foreach (EstadoMatricula::cases() as $estado) {
+            $this->matricula(['estado' => $estado]);
+        }
+        $this->matricula(['origen' => OrigenMatricula::Crm]);
         $contenido = $this->actingAs($this->admin())->getJson('/api/panel/reportes/matriculas')->assertOk()->getContent();
 
         foreach (EstadoMatricula::cases() as $estado) {
@@ -215,10 +156,14 @@ class ReporteMatriculasTest extends TestCase
         $filtros = $this->reporte(['programa_id' => $programa->id, 'desde' => '2026-03-01'])->filtros;
 
         $this->assertSame([
-            ['etiqueta' => 'Fecha de matrícula desde', 'valor' => '01/03/2026'],
-            ['etiqueta' => 'Fecha de matrícula hasta', 'valor' => 'Todos'],
             ['etiqueta' => 'Programa', 'valor' => 'DEMO Diplomado'],
-            ['etiqueta' => 'Cohorte', 'valor' => 'Todos'],
+            ['etiqueta' => 'Edición', 'valor' => 'Todas'],
+            ['etiqueta' => 'Estado', 'valor' => 'Todos'],
+            ['etiqueta' => 'Origen', 'valor' => 'Todos'],
+            ['etiqueta' => 'Fecha de matrícula desde', 'valor' => '01/03/2026'],
+            ['etiqueta' => 'Fecha de matrícula hasta', 'valor' => 'Todas'],
+            ['etiqueta' => 'Módulo', 'valor' => 'Todos'],
+            ['etiqueta' => 'Saldo', 'valor' => 'Todos'],
         ], $filtros);
     }
 }

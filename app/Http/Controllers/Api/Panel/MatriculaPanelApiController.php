@@ -9,6 +9,7 @@ use App\Enums\Rol;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EstadoMatriculaRequest;
 use App\Http\Requests\MatriculaStoreApiRequest;
+use App\Http\Resources\CompraCrmResource;
 use App\Http\Resources\MatriculaPanelResource;
 use App\Models\Cohorte;
 use App\Models\Grupo;
@@ -35,16 +36,23 @@ class MatriculaPanelApiController extends Controller
         );
     }
 
+    public function comprasCrm(): AnonymousResourceCollection
+    {
+        return CompraCrmResource::collection($this->consulta->comprasPendientes());
+    }
+
     public function show(Matricula $matricula): MatriculaPanelResource
     {
-        return new MatriculaPanelResource($matricula->load([
+        return (new MatriculaPanelResource($matricula->load([
             'estudiante',
             'cohorte.programa',
             'inscripciones.grupo.modulo',
             'inscripciones.grupo.docente',
             'inscripciones.grupo.cohorte',
             'comprobantes.subidoPor',
-        ]));
+        ])))->additional([
+            'compras_crm' => CompraCrmResource::collection($this->consulta->comprasDeMatricula($matricula)),
+        ]);
     }
 
     public function store(MatriculaStoreApiRequest $request): JsonResponse

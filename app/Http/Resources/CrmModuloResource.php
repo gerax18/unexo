@@ -20,6 +20,7 @@ class CrmModuloResource extends JsonResource
             'codigo' => $this->codigo,
             'nombre' => $this->nombre,
             'duracion_horas' => $this->duracion_horas,
+            'precio' => $this->precio !== null ? (float) $this->precio : null,
             'prerrequisito' => $this->prerrequisito,
             'pdf_temario_url' => $this->pdf_temario_url,
             'descripcion' => $this->descripcion,

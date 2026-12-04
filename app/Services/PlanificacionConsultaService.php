@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Modulo;
+use App\Support\OrdenLista;
 use App\Support\TamanoPagina;
 use App\Enums\EstadoMatricula;
 use App\Enums\EstadoPlanificacion;
@@ -24,15 +26,15 @@ class PlanificacionConsultaService
         $estado = EstadoPlanificacion::tryFrom((string) ($filtros['estado'] ?? ''));
         $busqueda = trim((string) ($filtros['q'] ?? ''));
 
-        return Cohorte::with('programa')
+        $consulta = Cohorte::with('programa')
             ->withCount(['grupos', 'matriculas'])
             ->when($estado, fn ($q, $e) => $q->where('estado', $e->value))
             ->when($busqueda !== '', fn ($q) => $q->where(function ($b) use ($busqueda) {
                 ConsultaTexto::dondeContiene($b, 'nombre', $busqueda);
                 $b->orWhereHas('programa', fn ($p) => ConsultaTexto::dondeContiene($p, 'nombre', $busqueda));
-            }))
-            ->orderByDesc('fecha_inicio')
-            ->paginate(TamanoPagina::elegido());
+            }));
+
+        return OrdenLista::aplicar($consulta, ['nombre'])->paginate(TamanoPagina::elegido());
     }
 
     /**
@@ -45,7 +47,7 @@ class PlanificacionConsultaService
         $busqueda = trim((string) ($filtros['q'] ?? ''));
         $estadosInscritos = array_map(fn (EstadoMatricula $e) => $e->value, EstadoMatricula::queCuentanComoInscritos());
 
-        return Grupo::with(['modulo', 'docente', 'aula', 'cohorte.programa', 'horarios'])
+        $consulta = Grupo::with(['modulo', 'docente', 'aula', 'cohorte.programa', 'horarios'])
             ->withCount(['inscripciones as inscritos_count' => fn ($q) => $q->whereHas(
                 'matricula',
                 fn ($m) => $m->whereIn('estado', $estadosInscritos),
@@ -56,8 +58,11 @@ class PlanificacionConsultaService
             ->when($busqueda !== '', fn ($q) => $q->where(function ($b) use ($busqueda) {
                 ConsultaTexto::dondeContiene($b, 'nombre', $busqueda);
                 $b->orWhereHas('modulo', fn ($m) => ConsultaTexto::dondeContiene($m, 'nombre', $busqueda));
-            }))
-            ->ordenadoPorPeriodo('desc')
-            ->paginate(TamanoPagina::elegido());
+            }));
+
+        // La lista de grupos se identifica por el módulo; «Grupo 1» se repite.
+        $modulo = Modulo::select('nombre')->whereColumn('modulos.id', 'grupos.modulo_id');
+
+        return OrdenLista::aplicar($consulta, [$modulo, 'nombre'])->paginate(TamanoPagina::elegido());
     }
 }

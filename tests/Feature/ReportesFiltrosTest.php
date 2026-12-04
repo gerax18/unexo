@@ -97,20 +97,6 @@ class ReportesFiltrosTest extends TestCase
             ->assertOk();
     }
 
-    public function test_el_catalogo_ignora_cualquier_parametro(): void
-    {
-        $this->consultar('/api/panel/reportes/catalogo', ['desde' => 'basura', 'programa_id' => 'abc'])->assertOk();
-    }
-
-    public function test_el_catalogo_ignora_un_rango_de_fechas_invertido(): void
-    {
-        $rango = ['desde' => '2026-05-01', 'hasta' => '2026-01-01'];
-
-        $this->consultar('/api/panel/reportes/catalogo', $rango)->assertOk();
-        $this->consultar('/api/panel/reportes/catalogo/pdf', $rango)->assertOk();
-        $this->consultar('/api/panel/reportes/catalogo/excel', $rango)->assertOk();
-    }
-
     public function test_las_descargas_con_filtro_invalido_responden_422_en_json(): void
     {
         $consulta = ['desde' => '2026-05-01', 'hasta' => '2026-01-01'];

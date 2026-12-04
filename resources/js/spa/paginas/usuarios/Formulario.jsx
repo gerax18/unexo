@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import Campo, { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import { useToast } from '../../componentes/ToastContext';
 import ZonaArchivo from '../../componentes/ZonaArchivo';
+import useEnfocarError from '../../hooks/useEnfocarError';
 
 const VACIO = {
     rol: 'estudiante',
@@ -26,11 +28,13 @@ export default function UsuarioFormulario() {
     const { mostrar } = useToast();
     const editando = Boolean(id);
 
-    const [datos, setDatos] = useState(VACIO);
+    const [busqueda] = useSearchParams();
+    const [datos, setDatos] = useState(() => (busqueda.get('rol') === 'docente' ? { ...VACIO, rol: 'docente' } : VACIO));
     const [archivoFoto, setArchivoFoto] = useState(null);
     const [opciones, setOpciones] = useState({ roles: [], limites: {} });
     const [errores, setErrores] = useState({});
     const [aviso, setAviso] = useState(null);
+    useEnfocarError(errores, setAviso);
     const [cargando, setCargando] = useState(true);
     const [enviando, setEnviando] = useState(false);
 
@@ -108,7 +112,6 @@ export default function UsuarioFormulario() {
                         Object.entries(error.errores).map(([campo, lista]) => [campo, lista[0]]),
                     ),
                 );
-                setAviso('Revisa los campos marcados.');
             } else {
                 setAviso(error.message);
             }
@@ -132,9 +135,9 @@ export default function UsuarioFormulario() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             <div className="superficie max-w-4xl overflow-hidden rounded-xl shadow-sm">
@@ -196,8 +199,16 @@ export default function UsuarioFormulario() {
                                 error={errores.password}
                                 icono="candado"
                                 esPassword
-                                requerido={!editando}
-                                ayuda={editando ? 'Déjala vacía para no cambiarla.' : 'Mínimo 8 caracteres.'}
+                                requerido={!editando && datos.rol !== 'estudiante'}
+                                ayuda={
+                                    editando
+                                        ? 'Déjala vacía para no cambiarla.'
+                                        : datos.rol === 'estudiante'
+                                          ? 'Puedes dejarla vacía: recibirá por correo un enlace para crearla.'
+                                          : undefined
+                                }
+                                minimo={8}
+                                valor={datos.password}
                             >
                                 {(props) => (
                                     <input
@@ -221,7 +232,6 @@ export default function UsuarioFormulario() {
                                 id="documento_identidad"
                                 etiqueta="Documento de identidad"
                                 error={errores.documento_identidad}
-                                icono="hash"
                             >
                                 {(props) => (
                                     <input

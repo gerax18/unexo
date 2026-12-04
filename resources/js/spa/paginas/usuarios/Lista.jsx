@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import cliente from '../../api/cliente';
 import { useAuth } from '../../auth/AuthContext';
 import { conBase } from '../../base';
+import AvisoError from '../../componentes/AvisoError';
 import BarraHerramientas from '../../componentes/BarraHerramientas';
 import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
@@ -13,6 +14,7 @@ import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 
 function AvatarUsuario({ usuario }) {
     const [error, setError] = useState(false);
@@ -51,18 +53,33 @@ export default function UsuariosLista() {
         setAviso,
         valorDe,
         filtrarVarios,
-        filtrarConRetraso,
         limpiarFiltros,
         irAPagina, cambiarTamano,
         refrescar,
-    } = useListado('/usuarios');
+        hayFiltros, filtrar } = useListado('/usuarios');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
     const [confirmando, setConfirmando] = useState(null);
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
+
+    async function enviarEnlace(objetivo) {
+        setAviso(null);
+        let fallo = null;
+        try {
+            const { data } = await cliente.post(`/usuarios/${objetivo.id}/enlace-acceso`);
+            mostrar(data.mensaje);
+        } catch (error) {
+            fallo = error.message;
+        }
+        // Refrescar limpia el aviso, por eso el error se muestra después.
+        await refrescar();
+        setAviso(fallo);
+    }
 
     async function confirmarCambioEstado() {
         if (!confirmando) return;
@@ -131,12 +148,14 @@ export default function UsuariosLista() {
             />
 
             <BarraHerramientas
+                sugerir={{ ruta: '/usuarios', de: (u) => ({ titulo: `${u.nombres} ${u.apellidos}`, detalle: u.email, buscar: u.email }) }}
+                orden={{ valorDe, filtrarVarios }}
+                etiquetaPildoras="Mostrar"
                 pildoras={pildoras}
                 busqueda={busqueda}
                 placeholder="Buscar por nombre o correo…"
                 alCambiarBusqueda={(val) => {
                     setBusqueda(val);
-                    filtrarConRetraso('q', val);
                 }}
                 alBuscar={(val) => filtrar('q', val)}
                 alLimpiarBusqueda={() => {
@@ -146,9 +165,9 @@ export default function UsuariosLista() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}
@@ -158,8 +177,13 @@ export default function UsuariosLista() {
                 columnas={columnas}
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="usuarios"
-                vacioTitulo="No se encontraron usuarios"
-                vacioDescripcion="Intenta cambiar los filtros o la búsqueda."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay usuarios',
+                    descripcion: 'Registra el primero para darle acceso al sistema.',
+                    crear: { ruta: '/usuarios/nuevo', texto: 'Registrar usuario' },
+                })}
             >
                 {filas.map((u) => (
                     <tr key={u.id} className="transition-colors hover:bg-(--color-superficie-2)/60">
@@ -193,12 +217,20 @@ export default function UsuariosLista() {
                             >
                                 {u.activo ? 'Activo' : 'Inactivo'}
                             </span>
+                            {u.aviso_acceso_fallo && (
+                                <p className="mt-1 text-xs font-medium text-(--color-error)">Correo de acceso no enviado</p>
+                            )}
                         </td>
                         <td className="px-6 py-4 text-right text-sm font-medium whitespace-nowrap">
                             <div className="inline-flex items-center gap-2">
                                 <BotonAccion to={`/usuarios/${u.id}`} icono="editar">
                                     Editar
                                 </BotonAccion>
+                                {u.activo && (
+                                    <BotonAccion onClick={() => enviarEnlace(u)} icono="correo">
+                                        Enviar enlace de acceso
+                                    </BotonAccion>
+                                )}
                                 {actual?.id !== u.id && (
                                     <BotonAccion
                                         onClick={() => setConfirmando(u)}

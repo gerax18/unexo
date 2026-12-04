@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import AvisoError from '../../componentes/AvisoError';
 import BarraHerramientas from '../../componentes/BarraHerramientas';
 import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
@@ -8,6 +9,7 @@ import Icono from '../../componentes/Icono';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 
 const TIPOS = [
     ['', 'Todos'],
@@ -16,7 +18,7 @@ const TIPOS = [
 ];
 
 const ESTADOS = [
-    { valor: '', etiqueta: 'Todos estados' },
+    { valor: '', etiqueta: 'Todos' },
     { valor: 'programado', etiqueta: 'Programado' },
     { valor: 'en_curso', etiqueta: 'En curso' },
     { valor: 'finalizado', etiqueta: 'Finalizado' },
@@ -30,14 +32,16 @@ function inicialesDocente(nombre) {
 }
 
 export default function GruposLista() {
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/grupos');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
 
     const tipoActual = valorDe('tipo');
 
@@ -70,36 +74,23 @@ export default function GruposLista() {
             />
 
             <BarraHerramientas
+                sugerir={{ ruta: '/grupos', de: (g) => ({ titulo: g.modulo?.nombre, detalle: g.modulo?.codigo, buscar: g.modulo?.nombre }) }}
                 pildoras={ESTADOS}
                 pildoraActiva={valorDe('estado')}
                 alSeleccionarPildora={(val) => filtrar('estado', val)}
-                extraIzquierda={
-                    <div className="flex items-center gap-2">
-                        <span className="hidden h-4 w-px bg-(--color-borde) sm:block" aria-hidden="true" />
-                        <div className="inline-flex rounded-lg bg-(--color-superficie-2) p-1">
-                            {TIPOS.map(([valor, etiqueta]) => (
-                                <button
-                                    key={etiqueta}
-                                    type="button"
-                                    onClick={() => filtrar('tipo', valor)}
-                                    className={
-                                        'cursor-pointer rounded-md px-3 py-1 text-xs font-semibold transition-all ' +
-                                        (tipoActual === valor
-                                            ? 'bg-(--color-superficie) text-(--color-acento) shadow-xs'
-                                            : 'text-(--color-texto-suave) hover:text-(--color-texto)')
-                                    }
-                                >
-                                    {etiqueta}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                }
+                orden={{ valorDe, filtrarVarios }}
+                grupos={[
+                    {
+                        etiqueta: 'Tipo',
+                        valor: tipoActual,
+                        alElegir: (val) => filtrar('tipo', val),
+                        opciones: TIPOS,
+                    },
+                ]}
                 busqueda={busqueda}
                 placeholder="Buscar grupo, módulo o docente…"
                 alCambiarBusqueda={(val) => {
                     setBusqueda(val);
-                    filtrarConRetraso('q', val);
                 }}
                 alBuscar={(val) => filtrar('q', val)}
                 alLimpiarBusqueda={() => {
@@ -109,9 +100,9 @@ export default function GruposLista() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}
@@ -122,8 +113,13 @@ export default function GruposLista() {
                 compacto
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="usuarios"
-                vacioTitulo="No se encontraron grupos"
-                vacioDescripcion="Intenta cambiar los filtros o la búsqueda."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay grupos',
+                    descripcion: 'Crea el primero para programar sus clases y su docente.',
+                    crear: { ruta: '/grupos/nuevo', texto: 'Crear grupo' },
+                })}
             >
                 {filas.map((g) => {
                     const cubierto = g.cupo_minimo > 0 && (g.inscripciones_count ?? 0) >= g.cupo_minimo;

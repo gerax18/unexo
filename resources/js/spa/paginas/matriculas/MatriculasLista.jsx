@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import AvisoError from '../../componentes/AvisoError';
 import BarraHerramientas from '../../componentes/BarraHerramientas';
 import BotonAccion from '../../componentes/BotonAccion';
-import { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
@@ -10,7 +10,9 @@ import Insignia, { tonoEstado } from '../../componentes/Insignia';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 import { formatoFecha } from '../../lib/fechas';
+import ComprasCrmPendientes from './ComprasCrmPendientes';
 
 function iniciales(nombre) {
     if (!nombre) return 'ES';
@@ -26,14 +28,16 @@ const ESTADOS = [
 ];
 
 export default function MatriculasLista() {
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/matriculas');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
 
     const columnas = [
         { etiqueta: 'Estudiante' },
@@ -57,29 +61,30 @@ export default function MatriculasLista() {
                 }
             />
 
+            <ComprasCrmPendientes />
+
             <BarraHerramientas
+                sugerir={{ ruta: '/matriculas', de: (m) => ({ titulo: m.estudiante?.nombre, detalle: m.estudiante?.email, buscar: m.estudiante?.email }) }}
+                orden={{ valorDe, filtrarVarios }}
                 pildoras={ESTADOS}
                 pildoraActiva={valorDe('estado')}
                 alSeleccionarPildora={(val) => filtrar('estado', val)}
-                extraIzquierda={
-                    <label>
-                        <span className="sr-only">Filtrar por origen</span>
-                        <select
-                            className={`${claseControl} min-h-8! py-1! text-xs`}
-                            value={valorDe('origen')}
-                            onChange={(e) => filtrar('origen', e.target.value)}
-                        >
-                            <option value="">Todos los orígenes</option>
-                            <option value="manual">Panel</option>
-                            <option value="crm">CRM</option>
-                        </select>
-                    </label>
-                }
+                grupos={[
+                    {
+                        etiqueta: 'Origen',
+                        valor: valorDe('origen'),
+                        alElegir: (val) => filtrar('origen', val),
+                        opciones: [
+                            ['', 'Todos'],
+                            ['manual', 'Panel'],
+                            ['crm', 'CRM'],
+                        ],
+                    },
+                ]}
                 busqueda={busqueda}
                 placeholder="Buscar por estudiante o correo…"
                 alCambiarBusqueda={(val) => {
                     setBusqueda(val);
-                    filtrarConRetraso('q', val);
                 }}
                 alBuscar={(val) => filtrar('q', val)}
                 alLimpiarBusqueda={() => {
@@ -89,9 +94,9 @@ export default function MatriculasLista() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}
@@ -101,8 +106,13 @@ export default function MatriculasLista() {
                 columnas={columnas}
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="documento"
-                vacioTitulo="No hay matrículas registradas"
-                vacioDescripcion="Intenta cambiar los filtros o registra una nueva matrícula."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay matrículas',
+                    descripcion: 'Registra la primera, o matricula las compras que lleguen del CRM.',
+                    crear: { ruta: '/matriculas/nueva', texto: 'Registrar matrícula' },
+                })}
             >
                 {filas.map((m) => (
                     <tr key={m.id} className="transition-colors hover:bg-(--color-superficie-2)/60">

@@ -2,11 +2,13 @@ import { useState } from 'react';
 import cliente, { ErrorDeValidacion } from '../api/cliente';
 import { useAuth } from '../auth/AuthContext';
 import { conBase } from '../base';
+import AvisoError from '../componentes/AvisoError';
 import Campo, { claseControl } from '../componentes/Campo';
 import EncabezadoPagina from '../componentes/EncabezadoPagina';
 import Icono from '../componentes/Icono';
 import { useToast } from '../componentes/ToastContext';
 import ZonaArchivo from '../componentes/ZonaArchivo';
+import useEnfocarError from '../hooks/useEnfocarError';
 
 function iniciales(u) {
     return ((u?.nombres?.[0] ?? '') + (u?.apellidos?.[0] ?? '')).toUpperCase() || 'NX';
@@ -22,6 +24,7 @@ export default function Perfil() {
     const [archivoFoto, setArchivoFoto] = useState(null);
     const [errores, setErrores] = useState({});
     const [aviso, setAviso] = useState(null);
+    useEnfocarError(errores, setAviso);
     const [enviando, setEnviando] = useState(false);
 
     async function enviar(e) {
@@ -32,12 +35,10 @@ export default function Perfil() {
         if (password) {
             if (password.length < 8) {
                 setErrores({ password: 'La contraseña debe tener al menos 8 caracteres.' });
-                setAviso('Revisa los campos marcados.');
                 return;
             }
             if (password !== confirmacion) {
                 setErrores({ password_confirmation: 'Las contraseñas no coinciden.' });
-                setAviso('Revisa los campos marcados.');
                 return;
             }
         }
@@ -69,7 +70,6 @@ export default function Perfil() {
                 setErrores(
                     Object.fromEntries(Object.entries(error.errores).map(([c, l]) => [c, l[0]])),
                 );
-                setAviso('Revisa los campos marcados.');
             } else {
                 setAviso(error.message);
             }
@@ -88,9 +88,9 @@ export default function Perfil() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             <form onSubmit={enviar} noValidate className="superficie overflow-hidden rounded-xl shadow-sm">
@@ -147,7 +147,9 @@ export default function Perfil() {
                                 error={errores.password}
                                 icono="candado"
                                 esPassword
-                                ayuda="Mínimo 8 caracteres. Déjala en blanco para conservar la actual."
+                                ayuda="Déjala en blanco para conservar la actual."
+                                minimo={8}
+                                valor={password}
                             >
                                 {(p) => (
                                     <input

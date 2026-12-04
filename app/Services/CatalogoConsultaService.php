@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\OrdenLista;
 use App\Support\TamanoPagina;
 use App\Enums\EstadoComercial;
 use App\Models\Modulo;
@@ -32,7 +33,11 @@ class CatalogoConsultaService
                 ConsultaTexto::dondeContiene($b, 'codigo', $busqueda);
                 ConsultaTexto::dondeContiene($b, 'nombre', $busqueda, true);
             }))
-            ->orderBy('nombre')
+            ->when(
+                $soloVisibles,
+                fn ($q) => $q->orderBy('nombre'),
+                fn ($q) => OrdenLista::aplicar($q, ['nombre']),
+            )
             ->paginate(TamanoPagina::elegido());
     }
 
@@ -51,7 +56,11 @@ class CatalogoConsultaService
                 ConsultaTexto::dondeContiene($b, 'codigo', $busqueda);
                 ConsultaTexto::dondeContiene($b, 'nombre', $busqueda, true);
             }))
-            ->orderBy('nombre')
+            ->when(
+                $soloVisibles,
+                fn ($q) => $q->orderBy('nombre'),
+                fn ($q) => OrdenLista::aplicar($q, ['nombre']),
+            )
             ->paginate(TamanoPagina::elegido());
     }
 }

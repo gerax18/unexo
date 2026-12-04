@@ -1,14 +1,17 @@
 import { Link } from 'react-router-dom';
+import AvisoError from '../../componentes/AvisoError';
 import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import Paginacion from '../../componentes/Paginacion';
+import SelectorOrden from '../../componentes/SelectorOrden';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 
 export default function Aulas() {
-    const { filas: aulas, meta, cargando, aviso, irAPagina, cambiarTamano } = useListado('/aulas');
+    const { filas: aulas, meta, cargando, aviso, irAPagina, cambiarTamano, valorDe, filtrarVarios } = useListado('/aulas');
 
     return (
         <section>
@@ -25,12 +28,16 @@ export default function Aulas() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-6 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-6">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}
+
+            <div className="mb-4 flex justify-end">
+                <SelectorOrden valorDe={valorDe} filtrarVarios={filtrarVarios} />
+            </div>
 
             <TablaDatos
                 caption="Aulas registradas"
@@ -42,8 +49,11 @@ export default function Aulas() {
                 ]}
                 vacio={!cargando && aulas.length === 0}
                 vacioIcono="catalogo"
-                vacioTitulo="No hay aulas registradas"
-                vacioDescripcion="Comienza registrando la primera con el botón «Nueva aula»."
+                {...vacioDeLista({
+                    titulo: 'Todavía no hay aulas',
+                    descripcion: 'Registra la primera para poder asignarla a los grupos presenciales.',
+                    crear: { ruta: '/aulas/nueva', texto: 'Registrar aula' },
+                })}
             >
                 {aulas.map((a) => (
                     <tr key={a.id} className="transition-colors hover:bg-(--color-superficie-2)/60">

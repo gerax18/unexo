@@ -117,7 +117,7 @@
             <thead>
                 <tr>
                     @foreach ($seccion['columnas'] as $columna)
-                        <th scope="col" class="{{ in_array($columna['tipo'], ['entero', 'porcentaje']) ? 'numero' : '' }}">
+                        <th scope="col" class="{{ in_array($columna['tipo'], ['entero', 'porcentaje', 'monto']) ? 'numero' : '' }}">
                             {{ $columna['titulo'] }}</th>
                     @endforeach
                 </tr>
@@ -126,8 +126,7 @@
                 @forelse ($seccion['filas'] as $fila)
                     <tr>
                         @foreach ($seccion['columnas'] as $i => $columna)
-                            <td class="{{ in_array($columna['tipo'], ['entero', 'porcentaje']) ? 'numero' : '' }}">
-                                {{ Reporte::formatear($fila[$i], $columna['tipo']) }}</td>
+                            <td class="{{ in_array($columna['tipo'], ['entero', 'porcentaje', 'monto']) ? 'numero' : '' }}">{{ Reporte::formatear($fila[$i], $columna['tipo']) }}</td>
                         @endforeach
                     </tr>
                 @empty

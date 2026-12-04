@@ -1,8 +1,8 @@
 import { useId } from 'react';
 
-export default function BarrasRanking({ titulo, descripcion, datos = [], meta: usaMeta = false }) {
+export default function BarrasRanking({ titulo, descripcion, datos = [], meta: usaMeta = false, ordenar = true }) {
     const idTitulo = useId();
-    const filas = [...datos].sort((a, b) => b.valor - a.valor);
+    const filas = ordenar ? [...datos].sort((a, b) => b.valor - a.valor) : datos;
     const tope = Math.max(1, ...filas.map((f) => Math.max(f.valor, usaMeta ? (f.meta ?? 0) : 0)));
 
     return (

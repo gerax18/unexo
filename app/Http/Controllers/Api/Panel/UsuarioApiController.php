@@ -8,6 +8,7 @@ use App\Http\Requests\PerfilRequest;
 use App\Http\Requests\UsuarioRequest;
 use App\Http\Resources\UsuarioResource;
 use App\Models\User;
+use App\Services\AccesoService;
 use App\Services\UsuarioService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,15 +33,20 @@ class UsuarioApiController extends Controller
         return new UsuarioResource($usuario);
     }
 
-    public function store(UsuarioRequest $request): JsonResponse
+    public function store(UsuarioRequest $request, AccesoService $acceso): JsonResponse
     {
         $datos = $this->conFoto($request, $request->datosParaGuardar());
         $usuario = User::create($datos);
 
-        return response()->json(
-            ['usuario' => new UsuarioResource($usuario), 'mensaje' => 'Usuario creado correctamente.'],
-            201,
-        );
+        $mensaje = 'Usuario creado correctamente.';
+
+        if ($usuario->rol === Rol::Estudiante && $usuario->refresh()->estaActivo()) {
+            $mensaje .= $acceso->enviarEnlace($usuario)
+                ? ' Le enviamos el enlace para crear su contraseña.'
+                : ' No se pudo enviar el correo de acceso: reenvíalo desde la lista.';
+        }
+
+        return response()->json(['usuario' => new UsuarioResource($usuario), 'mensaje' => $mensaje], 201);
     }
 
     public function update(UsuarioRequest $request, User $usuario): JsonResponse

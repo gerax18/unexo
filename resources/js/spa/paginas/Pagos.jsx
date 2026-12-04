@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { claveCache, guardarCache, leerCache } from '../api/cache';
 import cliente, { ErrorDeValidacion } from '../api/cliente';
 import { useAuth } from '../auth/AuthContext';
+import AvisoError from '../componentes/AvisoError';
 import Campo, { claseControl } from '../componentes/Campo';
 import Cargador from '../componentes/Cargador';
 import DialogoConfirmacion from '../componentes/DialogoConfirmacion';
@@ -14,6 +15,7 @@ import TablaResponsiva from '../componentes/TablaResponsiva';
 import { useToast } from '../componentes/ToastContext';
 import usePaginaLocal from '../hooks/usePaginaLocal';
 import { formatoFecha } from '../lib/fechas';
+import useEnfocarError from '../hooks/useEnfocarError';
 
 const VACIO = {
     tipo: 'tarjeta',
@@ -67,6 +69,7 @@ export default function Pagos() {
     const [datos, setDatos] = useState(VACIO);
     const [errores, setErrores] = useState({});
     const [aviso, setAviso] = useState(null);
+    useEnfocarError(errores, setAviso);
     const [cargando, setCargando] = useState(() => !(cacheMetodos && (!esEstudiante || cacheMatriculas)));
     const [enviando, setEnviando] = useState(false);
     const [pagandoClave, setPagandoClave] = useState(null);
@@ -159,7 +162,6 @@ export default function Pagos() {
             if (errVenc) errLocales.vencimiento = errVenc;
             if (Object.keys(errLocales).length > 0) {
                 setErrores(errLocales);
-                setAviso('Revisa los campos marcados.');
                 return;
             }
         }
@@ -179,7 +181,7 @@ export default function Pagos() {
             if (error instanceof ErrorDeValidacion) {
                 const mapeados = Object.fromEntries(Object.entries(error.errores).map(([c, l]) => [c, l[0]]));
                 setErrores(mapeados);
-                setAviso(mapeados.stripe_payment_method_id ?? 'Revisa los campos marcados.');
+                setAviso(mapeados.stripe_payment_method_id ?? null);
             } else {
                 setAviso(error.message);
             }
@@ -288,9 +290,9 @@ export default function Pagos() {
             )}
 
             {aviso && (
-                <p role="alert" className="superficie border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError>
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {avisoRetorno && (
@@ -307,14 +309,14 @@ export default function Pagos() {
                         <div className="space-y-5">
                             {matriculas.length === 0 ? (
                                 <p className="superficie p-6 text-center text-sm text-(--color-texto-suave)">
-                                    Todavía no tienes matrículas registradas para gestionar pagos.
+                                    Todavía no tienes matrículas con pagos. Cuando la administración registre tu matrícula, aparecerá aquí.
                                 </p>
                             ) : (
                                 matriculas.map(({ matricula, transacciones, resumen }) => {
                                     const puedePagoCompleto =
                                         matricula.estado === 'pendiente' &&
                                         transacciones.length === 0 &&
-                                        Number(matricula.cohorte?.precio ?? 0) > 0;
+                                        Number(matricula.importe ?? 0) > 0;
 
                                     return (
                                         <div key={matricula.id} className="superficie space-y-4 p-5">
@@ -379,9 +381,9 @@ export default function Pagos() {
                                             {puedePagoCompleto && (
                                                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-(--color-borde) p-3">
                                                     <p className="text-sm">
-                                                        Monto del programa:{' '}
+                                                        {matricula.cohorte ? 'Monto del programa' : 'Monto del módulo'}:{' '}
                                                         <b className="tabular-nums">
-                                                            {Number(matricula.cohorte.precio).toFixed(2)} {moneda}
+                                                            {Number(matricula.importe).toFixed(2)} {moneda}
                                                         </b>
                                                     </p>
                                                     <button

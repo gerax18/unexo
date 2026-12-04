@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
 import DialogoConfirmacion from '../../componentes/DialogoConfirmacion';
@@ -9,6 +10,7 @@ import Insignia, { tonoEstado } from '../../componentes/Insignia';
 import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
 import { formatoFecha } from '../../lib/fechas';
+import SaldoCrm from './SaldoCrm';
 import { resumirPagos } from '../../lib/pagos';
 import CobroMatricula from './CobroMatricula';
 
@@ -22,6 +24,7 @@ export default function MatriculaDetalle() {
 
     const [matricula, setMatricula] = useState(null);
     const [pagos, setPagos] = useState([]);
+    const [comprasCrm, setComprasCrm] = useState([]);
     const [pasarela, setPasarela] = useState(null);
     const [metodosEstudiante, setMetodosEstudiante] = useState([]);
     const [cobro, setCobro] = useState({ monto: '', cuotas: '', metodo_pago_id: '' });
@@ -39,12 +42,13 @@ export default function MatriculaDetalle() {
             ]);
             const m = resM.data.data;
             setMatricula(m);
+            setComprasCrm(resM.data.compras_crm ?? []);
             setPagos(resP.data.data ?? []);
             setPasarela(resP.data.pasarela ?? null);
             setMetodosEstudiante(resP.data.metodos_estudiante ?? []);
             setCobro((prev) => ({
                 ...prev,
-                monto: prev.monto || (m.cohorte?.precio ? String(m.cohorte.precio) : ''),
+                monto: prev.monto || (m.importe ? String(m.importe) : ''),
             }));
         } catch (error) {
             setAviso(error.message);
@@ -164,9 +168,9 @@ export default function MatriculaDetalle() {
     if (cargando) return <Cargador texto="Cargando" />;
     if (!matricula) {
         return (
-            <p role="alert" className="superficie border-(--color-error) p-4 text-sm text-(--color-error)">
+            <AvisoError>
                 {aviso ?? 'No se encontró la matrícula.'}
-            </p>
+            </AvisoError>
         );
     }
 
@@ -231,9 +235,9 @@ export default function MatriculaDetalle() {
             </div>
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             <dl className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -250,6 +254,23 @@ export default function MatriculaDetalle() {
                     </div>
                 ))}
             </dl>
+
+            {comprasCrm.length > 0 && (
+                <section aria-label="Pagos en el CRM" className="superficie mb-6 rounded-xl p-4 shadow-sm">
+                    <h2 className="mb-1 text-base font-bold">Pagos en el CRM</h2>
+                    <p className="mb-3 text-sm text-(--color-texto-suave)">
+                        Cobra aquí solo el saldo; si es cero, activa la matrícula. Una orden con varios módulos repite sus montos.
+                    </p>
+                    <ul className="space-y-2">
+                        {comprasCrm.map((c) => (
+                            <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-2">
+                                <span className="text-sm font-semibold">{c.modulo.nombre}</span>
+                                <SaldoCrm orden={c.orden} />
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
             <div role="tablist" aria-label="Secciones de la matrícula" className="mb-4 flex flex-wrap gap-2">
                 {PESTANAS.map((clave) => (

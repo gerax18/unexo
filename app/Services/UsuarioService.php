@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\OrdenLista;
 use App\Support\TamanoPagina;
 use App\Enums\Rol;
 use App\Models\User;
@@ -23,7 +24,7 @@ class UsuarioService
         $soloInactivos = ($filtros['estado'] ?? null) === 'inactivo';
         $busqueda = trim((string) ($filtros['q'] ?? ''));
 
-        return User::query()
+        $consulta = User::query()
             ->when($rol, fn ($q, $r) => $q->where('rol', $r->value))
             ->when($soloInactivos, fn ($q) => $q->where('estado', 'inactivo'))
             ->when($busqueda !== '', fn ($q) => $q->where(function ($b) use ($busqueda) {
@@ -31,10 +32,9 @@ class UsuarioService
                 ConsultaTexto::dondeContiene($b, 'apellidos', $busqueda, true);
                 ConsultaTexto::dondeContiene($b, 'email', $busqueda, true);
                 ConsultaTexto::dondeContiene($b, 'correo_institucional', $busqueda, true);
-            }))
-            ->orderBy('apellidos')
-            ->orderBy('nombres')
-            ->paginate(TamanoPagina::elegido());
+            }));
+
+        return OrdenLista::aplicar($consulta, ['apellidos', 'nombres'])->paginate(TamanoPagina::elegido());
     }
 
     /**

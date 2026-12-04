@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import Campo, { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import { useToast } from '../../componentes/ToastContext';
 import ZonaArchivo from '../../componentes/ZonaArchivo';
+import useEnfocarError from '../../hooks/useEnfocarError';
+import Ayuda from '../../componentes/Ayuda';
+import { AYUDAS } from '../../lib/ayudas';
 
 const VACIO = {
     codigo: '',
@@ -16,7 +20,6 @@ const VACIO = {
     estado_comercial: 'borrador',
     precio: '',
     requisitos_ingreso: '',
-    certificado_otorga: '',
 };
 
 export default function ProgramaFormulario() {
@@ -28,9 +31,10 @@ export default function ProgramaFormulario() {
     const [datos, setDatos] = useState(VACIO);
     const [portadaActual, setPortadaActual] = useState(null);
     const [archivoPortada, setArchivoPortada] = useState(null);
-    const [opciones, setOpciones] = useState({ estados: [], certificados: [], limites: {} });
+    const [opciones, setOpciones] = useState({ estados: [], limites: {} });
     const [errores, setErrores] = useState({});
     const [aviso, setAviso] = useState(null);
+    useEnfocarError(errores, setAviso);
     const [cargando, setCargando] = useState(true);
     const [enviando, setEnviando] = useState(false);
 
@@ -93,7 +97,6 @@ export default function ProgramaFormulario() {
                 setErrores(
                     Object.fromEntries(Object.entries(error.errores).map(([c, l]) => [c, l[0]])),
                 );
-                setAviso('Revisa los campos marcados.');
             } else {
                 setAviso(error.message);
             }
@@ -123,9 +126,9 @@ export default function ProgramaFormulario() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             <div className="superficie max-w-3xl overflow-hidden rounded-xl shadow-sm">
@@ -135,7 +138,7 @@ export default function ProgramaFormulario() {
                             1. Datos Generales y Académicos
                         </h2>
                         <div className="mb-2 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-                            <Campo id="codigo" etiqueta="Código" error={errores.codigo} icono="hash" requerido>
+                            <Campo id="codigo" etiqueta="Código" error={errores.codigo} requerido>
                                 {(p) => (
                                     <input
                                         {...p}
@@ -172,24 +175,6 @@ export default function ProgramaFormulario() {
                                     value={datos.nombre}
                                     onChange={cambiar('nombre')}
                                 />
-                            )}
-                        </Campo>
-
-                        <Campo id="certificado_otorga" etiqueta="Certificado que otorga" error={errores.certificado_otorga} esSelect>
-                            {(p) => (
-                                <select
-                                    {...p}
-                                    className={claseControl}
-                                    value={datos.certificado_otorga}
-                                    onChange={cambiar('certificado_otorga')}
-                                >
-                                    <option value="">— No definido —</option>
-                                    {opciones.certificados.map((c) => (
-                                        <option key={c.valor} value={c.valor}>
-                                            {c.etiqueta}
-                                        </option>
-                                    ))}
-                                </select>
                             )}
                         </Campo>
                     </div>
@@ -266,6 +251,7 @@ export default function ProgramaFormulario() {
                             <Campo
                                 id="estado_comercial"
                                 etiqueta="Estado comercial"
+                                ayudaEmergente={<Ayuda sobre="el estado comercial" texto={AYUDAS.estadoDePrograma} />}
                                 error={errores.estado_comercial}
                                 esSelect
                                 requerido

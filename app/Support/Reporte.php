@@ -11,10 +11,10 @@ use Illuminate\Support\Carbon;
  * así los datos y el orden de las filas coinciden por construcción.
  *
  * - filtros:   [['etiqueta' => string, 'valor' => string]]  ("Todos" cuando no se aplicó)
- * - totales:   [['etiqueta' => string, 'valor' => int]]  (tarjetas de nombre y número, RF-30)
+ * - totales:   [['etiqueta' => string, 'valor' => int]]  (nombre y número, en una línea en pantalla)
  * - secciones: [['titulo' => string, 'columnas' => [['titulo' => string, 'tipo' => string]],
  *               'filas' => [[valor, ...]], 'vacio' => ?string]]
- *   Los tipos de columna son: texto, entero, porcentaje, fecha. Cada fila sigue el orden de las columnas.
+ *   Los tipos de columna son: texto, entero, monto, porcentaje, fecha. Cada fila sigue el orden de las columnas.
  */
 class Reporte
 {
@@ -58,6 +58,7 @@ class Reporte
         }
 
         return match ($tipo) {
+            'monto' => number_format((float) $valor, 2, ',', '.'),
             'porcentaje' => number_format((float) $valor, 1, ',', '') . ' %',
             'fecha' => $valor instanceof DateTimeInterface ? $valor->format('d/m/Y') : (string) $valor,
             default => (string) $valor,

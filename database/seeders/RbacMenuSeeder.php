@@ -158,6 +158,7 @@ class RbacMenuSeeder extends Seeder
         }
 
         $directosFinal = [
+            ['etiqueta' => 'Clientes del CRM', 'ruta' => '/clientes-crm', 'icono' => 'usuarios', 'permiso_clave' => 'matriculas.gestionar', 'orden' => 6],
             ['etiqueta' => 'Reportes', 'ruta' => '/reportes', 'icono' => 'reportes', 'permiso_clave' => 'reportes.ver', 'orden' => 7],
             ['etiqueta' => 'Estadísticas', 'ruta' => '/estadisticas', 'icono' => 'reportes', 'permiso_clave' => 'estadisticas.ver', 'orden' => 8],
         ];

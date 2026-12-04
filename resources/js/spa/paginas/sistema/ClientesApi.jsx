@@ -2,18 +2,20 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { conBase } from '../../base';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import Campo, { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
 import DialogoConfirmacion from '../../componentes/DialogoConfirmacion';
 import Icono from '../../componentes/Icono';
 import Insignia from '../../componentes/Insignia';
 import Paginacion from '../../componentes/Paginacion';
+import SelectorOrden from '../../componentes/SelectorOrden';
 import { useToast } from '../../componentes/ToastContext';
 import useListado from '../../hooks/useListado';
 
 export default function ClientesApi() {
     const { mostrar } = useToast();
-    const { filas: clientes, meta, cargando, aviso, setAviso, irAPagina, cambiarTamano, refrescar } =
+    const { filas: clientes, meta, cargando, aviso, setAviso, irAPagina, cambiarTamano, refrescar, valorDe, filtrarVarios } =
         useListado('/clientes-api');
 
     const [nombre, setNombre] = useState('');
@@ -108,9 +110,9 @@ export default function ClientesApi() {
             </div>
 
             {aviso && (
-                <p role="alert" className="superficie mb-6 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-6">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {tokenNuevo && (
@@ -209,6 +211,11 @@ export default function ClientesApi() {
                                 <Icono nombre="mas" className="h-4 w-4" />
                                 {enviando ? 'Generando…' : 'Generar nuevo token'}
                             </button>
+                            {!nombre.trim() && (
+                                <p className="text-xs text-(--color-texto-suave)">
+                                    Escribe un nombre para activar el botón.
+                                </p>
+                            )}
                         </form>
                     </div>
 
@@ -233,6 +240,10 @@ export default function ClientesApi() {
                         </div>
 
                         {cargando && <Cargador texto="Cargando" />}
+
+                        <div className="mb-3 flex justify-end px-4 pt-3">
+                            <SelectorOrden valorDe={valorDe} filtrarVarios={filtrarVarios} />
+                        </div>
 
                         <div className="overflow-x-auto">
                             <table className="w-full divide-y divide-(--color-borde) text-left text-sm">

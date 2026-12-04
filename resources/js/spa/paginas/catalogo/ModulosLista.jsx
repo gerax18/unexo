@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
+import AvisoError from '../../componentes/AvisoError';
 import BarraHerramientas from '../../componentes/BarraHerramientas';
 import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
@@ -9,18 +10,21 @@ import Icono from '../../componentes/Icono';
 import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
+import vacioDeLista from '../../componentes/vacioDeLista';
 
 export default function ModulosLista() {
     const { usuario } = useAuth();
     const esAdmin = usuario?.rol === 'administrador';
-    const { filas, meta, cargando, aviso, valorDe, filtrar, filtrarConRetraso, limpiarFiltros, irAPagina, cambiarTamano } =
+    const { filas, meta, cargando, aviso, valorDe, filtrar, limpiarFiltros, irAPagina, cambiarTamano, hayFiltros, filtrarVarios } =
         useListado('/catalogo/modulos');
 
     const [busqueda, setBusqueda] = useState(valorDe('q'));
 
+    // Depende del texto buscado y no de `valorDe`, que cambia en cada render.
+    const buscado = valorDe('q');
     useEffect(() => {
-        setBusqueda(valorDe('q'));
-    }, [valorDe]);
+        setBusqueda(buscado);
+    }, [buscado]);
 
     const pildoras = [
         { valor: '', etiqueta: 'Todos' },
@@ -53,6 +57,8 @@ export default function ModulosLista() {
             />
 
             <BarraHerramientas
+                sugerir={{ ruta: '/catalogo/modulos', de: (m) => ({ titulo: m.nombre, detalle: m.codigo, buscar: m.codigo }) }}
+                orden={{ valorDe, filtrarVarios }}
                 pildoras={pildoras}
                 pildoraActiva={valorDe('estado')}
                 alSeleccionarPildora={(val) => filtrar('estado', val)}
@@ -60,7 +66,6 @@ export default function ModulosLista() {
                 placeholder="Buscar por código o nombre…"
                 alCambiarBusqueda={(val) => {
                     setBusqueda(val);
-                    filtrarConRetraso('q', val);
                 }}
                 alBuscar={(val) => filtrar('q', val)}
                 alLimpiarBusqueda={() => {
@@ -70,9 +75,9 @@ export default function ModulosLista() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-4 border-(--color-error) p-3 text-sm text-(--color-error)">
+                <AvisoError className="mb-4">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}
@@ -82,8 +87,13 @@ export default function ModulosLista() {
                 columnas={columnas}
                 vacio={!cargando && filas.length === 0}
                 vacioIcono="modulos"
-                vacioTitulo="No se encontraron módulos"
-                vacioDescripcion="Intenta cambiar los filtros de búsqueda."
+                {...vacioDeLista({
+                    filtrado: hayFiltros,
+                    quitar: limpiarFiltros,
+                    titulo: 'Todavía no hay módulos',
+                    descripcion: 'Crea el primero para armar los planes de estudio.',
+                    crear: { ruta: '/modulos/nuevo', texto: 'Crear módulo' },
+                })}
             >
                 {filas.map((m) => (
                     <tr key={m.id} className="transition-colors hover:bg-(--color-superficie-2)/60">

@@ -2,16 +2,42 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { claveCache, guardarCache, leerCache } from '../api/cache';
 import cliente from '../api/cliente';
+import { ACCIONES_RAPIDAS } from '../atajos';
 import { useAuth } from '../auth/AuthContext';
 import { conBase } from '../base';
+import AvisoError from '../componentes/AvisoError';
+import Ayuda from '../componentes/Ayuda';
 import Cargador from '../componentes/Cargador';
 import EncabezadoPagina from '../componentes/EncabezadoPagina';
 import Icono from '../componentes/Icono';
 import Insignia, { tonoEstado } from '../componentes/Insignia';
+import PrimerosPasos from '../componentes/PrimerosPasos';
 import Tarjeta from '../componentes/graficos/Tarjeta';
+import { AYUDAS } from '../lib/ayudas';
+import { guiaAbierta, pasosDeLaGuia } from '../lib/primerosPasos';
 
 function iniciales(u) {
     return ((u?.nombres?.[0] ?? '') + (u?.apellidos?.[0] ?? '')).toUpperCase() || 'NX';
+}
+
+const GUIA_OCULTA = 'guia-primeros-pasos-oculta';
+
+// Si el navegador no deja recordar, la elección vale solo para esta visita.
+function guiaOcultada() {
+    try {
+        return localStorage.getItem(GUIA_OCULTA) === 'si';
+    } catch {
+        return false;
+    }
+}
+
+function recordarGuia(oculta) {
+    try {
+        if (oculta) localStorage.setItem(GUIA_OCULTA, 'si');
+        else localStorage.removeItem(GUIA_OCULTA);
+    } catch {
+        // Sin almacenamiento disponible.
+    }
 }
 
 export default function Panel() {
@@ -19,6 +45,9 @@ export default function Panel() {
     const llave = claveCache('/inicio');
     const [datos, setDatos] = useState(() => leerCache(llave));
     const [aviso, setAviso] = useState(null);
+    const [oculta, setOculta] = useState(guiaOcultada);
+    // null: decide lo pendiente; true: el Administrador la pidió.
+    const [pedida, setPedida] = useState(null);
 
     useEffect(() => {
         let vigente = true;
@@ -47,6 +76,15 @@ export default function Panel() {
         return 'Sistema de Administración Académica de NEXO SIS.';
     };
 
+    const pasos = esAdmin ? pasosDeLaGuia(datos.primeros_pasos) : [];
+    const guiaVisible = pasos.length > 0 && (pedida ?? guiaAbierta(pasos, oculta));
+
+    function mostrarGuia(visible) {
+        setPedida(visible);
+        setOculta(!visible);
+        recordarGuia(!visible);
+    }
+
     const tarjetas = () => {
         const t = datos.totales ?? {};
         const o = datos.oferta ?? {};
@@ -62,6 +100,7 @@ export default function Panel() {
                 icono: 'ojo',
                 ruta: '/catalogo',
                 destacado: true,
+                ayuda: <Ayuda sobre="Visible para CRM" texto={AYUDAS.visibleParaCrm} />,
             },
             {
                 clave: 'programas',
@@ -95,10 +134,18 @@ export default function Panel() {
     const accionHeader = () => {
         if (esAdmin) {
             return (
-                <Link to="/programas/nuevo" className="btn btn-primario">
-                    <Icono nombre="mas" className="h-4 w-4" />
-                    Nuevo programa
-                </Link>
+                <>
+                    {pasos.length > 0 && !guiaVisible && (
+                        <button type="button" onClick={() => mostrarGuia(true)} className="btn btn-secundario">
+                            <Icono nombre="info" className="h-4 w-4" />
+                            Primeros pasos
+                        </button>
+                    )}
+                    <Link to="/programas/nuevo" className="btn btn-primario">
+                        <Icono nombre="mas" className="h-4 w-4" />
+                        Nuevo programa
+                    </Link>
+                </>
             );
         }
         if (esDocente) {
@@ -130,10 +177,28 @@ export default function Panel() {
             />
 
             {aviso && (
-                <p role="alert" className="superficie mb-6 border-(--color-error) p-4 text-sm text-(--color-error)">
+                <AvisoError className="mb-6">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
+
+            {guiaVisible && <PrimerosPasos pasos={pasos} alOcultar={() => mostrarGuia(false)} />}
+
+            <nav aria-labelledby="titulo-acciones" className="superficie mb-8 rounded-xl p-6 shadow-sm">
+                <h2 id="titulo-acciones" className="mb-4 text-lg font-bold">
+                    Acciones rápidas
+                </h2>
+                <ul className="flex list-none flex-wrap gap-3 p-0">
+                    {(ACCIONES_RAPIDAS[usuario?.rol] ?? []).map((accion) => (
+                        <li key={accion.ruta}>
+                            <Link to={accion.ruta} className="btn btn-secundario">
+                                <Icono nombre={accion.icono} className="h-4 w-4" />
+                                {accion.etiqueta}
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </nav>
 
             {!datos && !aviso && <Cargador texto="Cargando resumen" />}
 
@@ -149,6 +214,7 @@ export default function Panel() {
                                 icono={t.icono}
                                 ruta={t.ruta}
                                 destacado={Boolean(t.destacado)}
+                                ayuda={t.ayuda}
                             />
                         ))}
                     </div>

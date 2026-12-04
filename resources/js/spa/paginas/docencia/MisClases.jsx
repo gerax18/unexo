@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import cliente, { ErrorDeValidacion } from '../../api/cliente';
+import AvisoError from '../../componentes/AvisoError';
 import BarraHerramientas from '../../componentes/BarraHerramientas';
 import BotonAccion from '../../componentes/BotonAccion';
 import Cargador from '../../componentes/Cargador';
@@ -94,14 +95,6 @@ export default function MisClases({ modo }) {
     const pendientes = datos?.pendientes_de_pago ?? [];
     const faseActual = parametros.get('fase') ?? '';
 
-    const pildoras = FASES.map((f) => {
-        const count = f.valor === '' ? datos?.total : datos?.conteo?.[f.valor];
-        return {
-            valor: f.valor,
-            etiqueta: count != null ? `${f.etiqueta} (${count})` : f.etiqueta,
-        };
-    });
-
     return (
         <section>
             <EncabezadoPagina
@@ -167,16 +160,17 @@ export default function MisClases({ modo }) {
                 ))}
 
             {aviso && (
-                <p role="alert" className="superficie mb-6 border-(--color-error) p-4 text-sm text-(--color-error)">
+                <AvisoError className="mb-6">
                     {aviso}
-                </p>
+                </AvisoError>
             )}
 
             {cargando && <Cargador texto="Cargando" />}
 
             {!cargando && tieneBase && (
                 <BarraHerramientas
-                    pildoras={pildoras}
+                    etiquetaPildoras="Fase"
+                    pildoras={FASES}
                     pildoraActiva={faseActual}
                     alSeleccionarPildora={(val) => cambiar('fase', val)}
                     busqueda={busqueda}
@@ -203,9 +197,19 @@ export default function MisClases({ modo }) {
                                         <h3 className="mb-1 text-lg font-medium">
                                             No hay {esDocente ? 'grupos' : 'cursos'} con ese filtro
                                         </h3>
-                                        <p className="text-sm text-(--color-texto-suave)">
+                                        <p className="mb-4 text-sm text-(--color-texto-suave)">
                                             Prueba con otra búsqueda o muestra todos tus registros.
                                         </p>
+                                        <button
+                                            type="button"
+                                            className="btn btn-secundario"
+                                            onClick={() => {
+                                                setBusqueda('');
+                                                setParametros(new URLSearchParams());
+                                            }}
+                                        >
+                                            Quitar filtros
+                                        </button>
                                     </>
                                 ) : (
                                     <>

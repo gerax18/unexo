@@ -19,9 +19,15 @@ class ReportesAccesoTest extends TestCase
         '/api/panel/reportes/ocupacion',
         '/api/panel/reportes/ocupacion/pdf',
         '/api/panel/reportes/ocupacion/excel',
-        '/api/panel/reportes/catalogo',
-        '/api/panel/reportes/catalogo/pdf',
-        '/api/panel/reportes/catalogo/excel',
+        '/api/panel/reportes/usuarios',
+        '/api/panel/reportes/usuarios/pdf',
+        '/api/panel/reportes/usuarios/excel',
+        '/api/panel/reportes/ediciones',
+        '/api/panel/reportes/ediciones/pdf',
+        '/api/panel/reportes/ediciones/excel',
+        '/api/panel/reportes/estudiantes-crm',
+        '/api/panel/reportes/estudiantes-crm/pdf',
+        '/api/panel/reportes/estudiantes-crm/excel',
     ];
 
     private function usuario(Rol $rol): User
@@ -72,7 +78,7 @@ class ReportesAccesoTest extends TestCase
         }
     }
 
-    public function test_el_administrador_abre_los_tres_reportes_y_descarga_pdf_y_excel(): void
+    public function test_el_administrador_abre_los_reportes_y_descarga_pdf_y_excel(): void
     {
         $this->actingAs($this->usuario(Rol::Administrador));
 

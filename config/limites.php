@@ -7,7 +7,10 @@
  */
 return [
     // Filas por página en los listados.
-    'por_pagina' => 10,
+    'por_pagina' => 5,
+
+    // La API del CRM mantiene su propio tamaño: otro equipo ya la consume.
+    'por_pagina_api' => 10,
 
     // Opciones del selector «por página» de las tablas.
     'tamanos_pagina' => [5, 10, 25, 50],

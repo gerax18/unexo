@@ -6,7 +6,7 @@ import { TAMANOS, mostrarControl, paginar } from '../../resources/js/spa/lib/pag
 const filas = Array.from({ length: 23 }, (_, i) => i + 1);
 
 test('CA-01: 23 filas se reparten en 10, 10 y 3 sin repetir ni faltar', () => {
-    const paginas = [1, 2, 3].map((p) => paginar(filas, p));
+    const paginas = [1, 2, 3].map((p) => paginar(filas, p, 10));
 
     assert.deepEqual(paginas.map((p) => p.visibles.length), [10, 10, 3]);
     assert.deepEqual(paginas.flatMap((p) => p.visibles), filas);
@@ -14,18 +14,22 @@ test('CA-01: 23 filas se reparten en 10, 10 y 3 sin repetir ni faltar', () => {
 });
 
 test('CA-02: con 10 filas o menos hay una sola página', () => {
-    assert.equal(paginar(filas.slice(0, 10), 1).meta.last_page, 1);
-    assert.equal(paginar(filas.slice(0, 3), 1).meta.last_page, 1);
+    assert.equal(paginar(filas.slice(0, 10), 1, 10).meta.last_page, 1);
+    assert.equal(paginar(filas.slice(0, 3), 1, 10).meta.last_page, 1);
 });
 
 test('CA-03: una página inexistente muestra la última y una lista vacía la primera', () => {
-    assert.equal(paginar(filas, 9).meta.current_page, 3);
+    assert.equal(paginar(filas, 9, 10).meta.current_page, 3);
     assert.equal(paginar(filas, 0).meta.current_page, 1);
 
     const vacia = paginar([], 4);
     assert.deepEqual(vacia.visibles, []);
     assert.equal(vacia.meta.current_page, 1);
     assert.equal(vacia.meta.last_page, 1);
+});
+
+test('023 RF-05: por defecto se ven 5 filas', () => {
+    assert.equal(paginar(filas, 1).visibles.length, 5);
 });
 
 test('CA-04: la lista original no cambia', () => {

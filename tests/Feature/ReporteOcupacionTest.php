@@ -81,11 +81,11 @@ class ReporteOcupacionTest extends TestCase
         $this->assertSame('DEMO Cohorte A', $fila[2]);
         $this->assertSame('Carlos Mendoza Rojas', $fila[3]);
         // CA-40: Inicio y Fin salen de la edición (2026-03-01 a 2026-08-30)
-        $this->assertSame('2026-03-01', $fila[4]->format('Y-m-d'));
-        $this->assertSame('2026-08-30', $fila[5]->format('Y-m-d'));
-        $this->assertSame('Programado', $fila[6]);
-        $this->assertSame(2, $fila[7]);
-        $this->assertSame(5, $fila[8]);
+        $this->assertSame('2026-03-01', $fila[5]->format('Y-m-d'));
+        $this->assertSame('2026-08-30', $fila[6]->format('Y-m-d'));
+        $this->assertSame('Programado', $fila[7]);
+        $this->assertSame(2, $fila[8]);
+        $this->assertSame(5, $fila[9]);
     }
 
     public function test_un_grupo_suelto_muestra_sin_cohorte(): void
@@ -103,8 +103,8 @@ class ReporteOcupacionTest extends TestCase
 
         $reporte = $this->reporte();
 
-        $this->assertSame(self::NO_ALCANZA, $this->filaDe($reporte, 'DEMO Con 7')[9]);
-        $this->assertSame(self::ALCANZA, $this->filaDe($reporte, 'DEMO Con 10')[9]);
+        $this->assertSame(self::NO_ALCANZA, $this->filaDe($reporte, 'DEMO Con 7')[10]);
+        $this->assertSame(self::ALCANZA, $this->filaDe($reporte, 'DEMO Con 10')[10]);
     }
 
     // RF-10 / CA-10
@@ -115,8 +115,8 @@ class ReporteOcupacionTest extends TestCase
 
         $reporte = $this->reporte();
 
-        $this->assertSame(self::SIN_CUPO, $this->filaDe($reporte, 'DEMO Nulo')[9]);
-        $this->assertSame(self::SIN_CUPO, $this->filaDe($reporte, 'DEMO Cero')[9]);
+        $this->assertSame(self::SIN_CUPO, $this->filaDe($reporte, 'DEMO Nulo')[10]);
+        $this->assertSame(self::SIN_CUPO, $this->filaDe($reporte, 'DEMO Cero')[10]);
     }
 
     // RF-27 / CA-27 y P-5
@@ -129,8 +129,8 @@ class ReporteOcupacionTest extends TestCase
 
         $reporte = $this->reporte();
 
-        $this->assertNull($this->filaDe($reporte, 'DEMO Cancelado')[9]);
-        $this->assertSame(self::SIN_CUPO, $this->filaDe($reporte, 'DEMO Cancelado sin cupo')[9]);
+        $this->assertNull($this->filaDe($reporte, 'DEMO Cancelado')[10]);
+        $this->assertSame(self::SIN_CUPO, $this->filaDe($reporte, 'DEMO Cancelado sin cupo')[10]);
         $this->assertSame(0, $this->totalDe($reporte, 'No alcanzan el cupo mínimo'));
     }
 
@@ -143,7 +143,7 @@ class ReporteOcupacionTest extends TestCase
             EstadoMatricula::Retirado, EstadoMatricula::Retirado, EstadoMatricula::Retirado, EstadoMatricula::Retirado,
         ], ['nombre' => 'DEMO Mixto']);
 
-        $this->assertSame(5, $this->filaDe($this->reporte(), 'DEMO Mixto')[7]);
+        $this->assertSame(5, $this->filaDe($this->reporte(), 'DEMO Mixto')[8]);
     }
 
     // RF-11 / CA-11 y C-06
@@ -203,8 +203,8 @@ class ReporteOcupacionTest extends TestCase
         $fila = $this->filaDe($this->reporte(), 'DEMO Módulo – Edición 2 – Grupo 1');
 
         $this->assertSame('DEMO Edición 2', $fila[2]);
-        $this->assertSame('01/03/2026', $fila[4]->format('d/m/Y'));
-        $this->assertSame('30/08/2026', $fila[5]->format('d/m/Y'));
+        $this->assertSame('01/03/2026', $fila[5]->format('d/m/Y'));
+        $this->assertSame('30/08/2026', $fila[6]->format('d/m/Y'));
     }
 
     // CA-40: sin N+1 al cargar la edición de cada grupo
@@ -330,9 +330,15 @@ class ReporteOcupacionTest extends TestCase
         }
         $this->assertSame([
             ['etiqueta' => 'Estado del grupo', 'valor' => 'Cancelado'],
-            ['etiqueta' => 'Cohorte', 'valor' => 'DEMO Cohorte A'],
+            ['etiqueta' => 'Tipo', 'valor' => 'Todos'],
+            ['etiqueta' => 'Modalidad', 'valor' => 'Todas'],
+            ['etiqueta' => 'Edición', 'valor' => 'DEMO Cohorte A'],
             ['etiqueta' => 'Período desde', 'valor' => '01/03/2026'],
             ['etiqueta' => 'Período hasta', 'valor' => 'Todos'],
+            ['etiqueta' => 'Orden', 'valor' => 'Fecha'],
+            ['etiqueta' => 'Docente', 'valor' => 'Todos'],
+            ['etiqueta' => 'Módulo', 'valor' => 'Todos'],
+            ['etiqueta' => 'Aula', 'valor' => 'Todas'],
         ], $res->json('filtros_aplicados'));
     }
 }
