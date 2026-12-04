@@ -2,14 +2,28 @@ import { useEffect, useRef, useState } from 'react';
 import { OPCIONES, ordenActual, parametrosDeOrden } from '../lib/orden';
 import Icono from './Icono';
 
-/** Icono que abre las formas de ordenar; la elección viaja en la dirección de la página. */
-export default function SelectorOrden({ valorDe, filtrarVarios }) {
+/** Las formas de ordenar de las listas del servidor. */
+function opcionesDeLista(valorDe) {
+    const actual = ordenActual(valorDe('orden'), valorDe('dir'));
+
+    return OPCIONES.map((o) => ({
+        etiqueta: o.etiqueta,
+        parametros: parametrosDeOrden(o),
+        activa: o.criterio === actual.criterio && o.sentido === actual.sentido,
+    }));
+}
+
+/**
+ * Icono que abre las formas de ordenar; la elección viaja en la dirección de la página.
+ * `opciones` ([{ etiqueta, parametros, activa }]) reemplaza a las de las listas del servidor.
+ */
+export default function SelectorOrden({ valorDe, filtrarVarios, opciones = null }) {
     const [abierto, setAbierto] = useState(false);
     const caja = useRef(null);
     const boton = useRef(null);
-    const actual = ordenActual(valorDe('orden'), valorDe('dir'));
-    const elegida = OPCIONES.find((o) => o.criterio === actual.criterio && o.sentido === actual.sentido);
-    const cambiado = elegida !== OPCIONES[0];
+    const lista = opciones ?? opcionesDeLista(valorDe);
+    const elegida = lista.find((o) => o.activa) ?? lista[0];
+    const cambiado = elegida !== lista[0];
     const nombre = `Ordenar: ${elegida.etiqueta}`;
 
     useEffect(() => {
@@ -49,13 +63,13 @@ export default function SelectorOrden({ valorDe, filtrarVarios }) {
                     className="superficie absolute top-full right-0 z-20 mt-1 w-60 rounded-xl py-1 text-sm shadow-lg"
                 >
                     <p className="px-4 py-1.5 text-xs font-semibold text-(--color-texto-suave) uppercase">Ordenar por</p>
-                    {OPCIONES.map((o) => (
+                    {lista.map((o) => (
                         <button
                             key={o.etiqueta}
                             type="button"
                             aria-pressed={o === elegida}
                             onClick={() => {
-                                filtrarVarios(parametrosDeOrden(o));
+                                filtrarVarios(o.parametros);
                                 setAbierto(false);
                                 boton.current.focus();
                             }}
