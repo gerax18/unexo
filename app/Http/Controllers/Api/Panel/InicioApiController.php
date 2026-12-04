@@ -32,6 +32,8 @@ class InicioApiController extends Controller
                 'oferta' => $resumen->ofertaVisibleParaCrm(),
                 'avisos' => $resumen->avisosSpa(),
                 'totales' => $resumen->totales(),
+                // Si falla, el inicio sigue sin la guía (030, casos borde).
+                'primeros_pasos' => rescue(fn () => $resumen->primerosPasos()),
             ],
             Rol::Docente => [
                 'rol' => 'docente',

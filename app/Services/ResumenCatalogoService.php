@@ -4,6 +4,9 @@ namespace App\Services;
 
 use App\Enums\EstadoComercial;
 use App\Enums\Rol;
+use App\Models\Aula;
+use App\Models\Cohorte;
+use App\Models\Matricula;
 use App\Models\Modulo;
 use App\Models\Programa;
 use App\Models\User;
@@ -67,6 +70,18 @@ class ResumenCatalogoService
         ];
 
         return array_values(array_filter($avisos, fn (array $aviso) => $aviso['cantidad'] > 0));
+    }
+
+    /** Qué pasos de la preparación de la oferta ya tienen registros (spec 030 RF-01). */
+    public function primerosPasos(): array
+    {
+        return [
+            'equipo' => User::where('rol', Rol::Docente->value)->exists() && Aula::exists(),
+            'modulos' => Modulo::exists(),
+            'programa' => Programa::has('modulos')->exists(),
+            'edicion' => Cohorte::whereHas('grupos', fn ($q) => $q->whereNotNull('docente_id'))->exists(),
+            'matriculas' => Matricula::exists(),
+        ];
     }
 
     public function totales(): array
