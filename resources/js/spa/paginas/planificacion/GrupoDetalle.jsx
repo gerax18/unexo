@@ -53,37 +53,41 @@ export default function GrupoDetalle() {
         .join(' · ');
 
     return (
-        <section className="space-y-8">
-            <EncabezadoPagina
-                volverA="/grupos"
-                volverTexto="Volver a grupos"
-                titulo={grupo.modulo?.nombre ?? grupo.nombre}
-                subtitulo={subtitulo}
-                acciones={
-                    <>
-                        <Insignia tono={tonoEstado(grupo.estado)}>{grupo.estado_label}</Insignia>
-                        {grupo.cohorte && (
-                            <>
-                                <BotonAccion to={`/cohortes/${grupo.cohorte.id}`} icono="calendario" className="rounded-lg! px-4! py-2!">
-                                    Ver edición
-                                </BotonAccion>
-                                <BotonAccion to={`/programas/${grupo.cohorte.programa_id}/ver`} icono="programa" className="rounded-lg! px-4! py-2!">
-                                    Ver programa
-                                </BotonAccion>
-                            </>
-                        )}
-                        <BotonAccion to={`/grupos/${grupo.id}`} icono="editar" className="rounded-lg! px-4! py-2!">
-                            Editar
-                        </BotonAccion>
-                    </>
-                }
-            />
+        <section className="space-y-5">
+            {/* Sin el margen propio del encabezado: la separación la pone la sección. */}
+            <div className="[&>div]:mb-0">
+                <EncabezadoPagina
+                    volverA="/grupos"
+                    volverTexto="Volver a grupos"
+                    accionesQueBajan
+                    titulo={grupo.modulo?.nombre ?? grupo.nombre}
+                    extraTitulo={<Insignia tono={tonoEstado(grupo.estado)}>{grupo.estado_label}</Insignia>}
+                    subtitulo={subtitulo}
+                    acciones={
+                        <>
+                            {grupo.cohorte && (
+                                <>
+                                    <BotonAccion to={`/cohortes/${grupo.cohorte.id}`} icono="calendario" className="rounded-lg! px-4! py-2!">
+                                        Ver edición
+                                    </BotonAccion>
+                                    <BotonAccion to={`/programas/${grupo.cohorte.programa_id}/ver`} icono="programa" className="rounded-lg! px-4! py-2!">
+                                        Ver programa
+                                    </BotonAccion>
+                                </>
+                            )}
+                            <BotonAccion to={`/grupos/${grupo.id}`} icono="editar" className="rounded-lg! px-4! py-2!">
+                                Editar
+                            </BotonAccion>
+                        </>
+                    }
+                />
+            </div>
 
             <div className="superficie overflow-hidden rounded-xl shadow-sm">
-                <div className="border-b border-(--color-borde) bg-(--color-superficie-cabecera) px-6 py-4">
+                <div className="border-b border-(--color-borde) bg-(--color-superficie-cabecera) px-6 py-3">
                     <h2 className="text-base font-bold">Detalles operativos</h2>
                 </div>
-                <dl className="grid grid-cols-1 gap-6 p-6 sm:grid-cols-3">
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-4 px-6 py-4 sm:grid-cols-3">
                     <div>
                         <dt className="text-xs font-semibold tracking-wider text-(--color-texto-suave) uppercase">
                             Docente
@@ -113,8 +117,22 @@ export default function GrupoDetalle() {
                             {grupo.cupo_minimo ? `${grupo.cupo_minimo} estudiantes` : 'Sin cupo mínimo'}
                         </dd>
                     </div>
+                    <div className="sm:col-span-2">
+                        <dt className="text-xs font-semibold tracking-wider text-(--color-texto-suave) uppercase">
+                            Horarios
+                        </dt>
+                        <dd className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium tabular-nums">
+                            {horarios.length === 0
+                                ? 'Sin horarios asignados'
+                                : horarios.map((h, i) => (
+                                      <span key={i} className="whitespace-nowrap">
+                                          {h.dia_label} {h.hora_inicio} – {h.hora_fin}
+                                      </span>
+                                  ))}
+                        </dd>
+                    </div>
                     {grupo.enlace_videoconferencia && (
-                        <div className="sm:col-span-2">
+                        <div className="sm:col-span-3">
                             <dt className="text-xs font-semibold tracking-wider text-(--color-texto-suave) uppercase">
                                 Enlace de videoconferencia
                             </dt>
@@ -132,27 +150,6 @@ export default function GrupoDetalle() {
                         </div>
                     )}
                 </dl>
-            </div>
-
-            <div>
-                <h2 className="mb-3 text-xl font-bold">Horarios</h2>
-                <TablaDatos
-                    caption="Horarios del grupo"
-                    columnas={[{ etiqueta: 'Día' }, { etiqueta: 'Horario' }]}
-                    vacio={horarios.length === 0}
-                    vacioIcono="calendario"
-                    vacioTitulo="Sin horarios asignados"
-                    vacioDescripcion="Edita el grupo para agregar días y horas de clase."
-                >
-                    {horarios.map((h, i) => (
-                        <tr key={i} className="transition-colors hover:bg-(--color-superficie-2)/60">
-                            <td className="px-6 py-4 text-sm font-medium">{h.dia_label}</td>
-                            <td className="px-6 py-4 text-sm text-(--color-texto-suave) tabular-nums">
-                                {h.hora_inicio} – {h.hora_fin}
-                            </td>
-                        </tr>
-                    ))}
-                </TablaDatos>
             </div>
 
             <div>
