@@ -2,14 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import cliente from '../../api/cliente';
 import AvisoError from '../../componentes/AvisoError';
+import BarraHerramientas from '../../componentes/BarraHerramientas';
 import Cargador from '../../componentes/Cargador';
 import DialogoConfirmacion from '../../componentes/DialogoConfirmacion';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
+import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import { useToast } from '../../componentes/ToastContext';
+import vacioDeLista from '../../componentes/vacioDeLista';
+import usePaginaLocal from '../../hooks/usePaginaLocal';
 import SelectorBuscable from '../../componentes/SelectorBuscable';
-import { resumenDelPlan } from '../../lib/programa';
+import { ESTADOS_DE_MODULO, filtrarPlan, paginaDePosicion, resumenDelPlan } from '../../lib/programa';
 import Ayuda from '../../componentes/Ayuda';
 import { AYUDAS } from '../../lib/ayudas';
 
@@ -28,6 +32,26 @@ export default function ProgramaDetalle() {
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
     const [porQuitar, setPorQuitar] = useState(null);
+    // La caja guarda lo escrito; la lista cambia recién al buscar.
+    const [texto, setTexto] = useState('');
+    const [filtros, setFiltros] = useState({ busqueda: '', estado: '' });
+    const plan = programa?.modulos ?? [];
+    const modulosVisibles = filtrarPlan(plan, filtros);
+    const paginaModulos = usePaginaLocal(modulosVisibles, id);
+    const filtrado = Boolean(filtros.busqueda || filtros.estado);
+
+    const cambiarFiltros = (cambio) => {
+        setFiltros((f) => ({ ...f, ...cambio }));
+        paginaModulos.irAPagina(1);
+    };
+
+    const quitarFiltros = () => {
+        setTexto('');
+        cambiarFiltros({ busqueda: '', estado: '' });
+    };
+
+    // Sigue al módulo cuando el cambio lo deja en otra página.
+    const mostrarPosicion = (posicion) => paginaModulos.irAPagina(paginaDePosicion(posicion, paginaModulos.meta.per_page));
 
     const cargar = useCallback(async () => {
         try {
@@ -56,17 +80,35 @@ export default function ProgramaDetalle() {
             const { data } = await peticion();
             mostrar(data.mensaje);
             await cargar();
+            return true;
         } catch (error) {
             // Se vuelve a pedir el plan guardado antes de mostrar el motivo.
             await cargar();
             setAviso(error.errores?.modulo_id?.[0] ?? error.message);
+            return false;
         } finally {
             setGuardando(false);
         }
     }
 
-    const mover = (modulo, direccion) =>
-        operarPlan(() => cliente.patch(`/catalogo/programas/${id}/modulos/${modulo.id}/mover`, { direccion }));
+    async function mover(modulo, direccion) {
+        const posicion = plan.indexOf(modulo) + (direccion === 'subir' ? 0 : 2);
+        const hecho = await operarPlan(() => cliente.patch(`/catalogo/programas/${id}/modulos/${modulo.id}/mover`, { direccion }));
+        if (hecho) mostrarPosicion(posicion);
+    }
+
+    async function agregar() {
+        const posicion = plan.length + 1;
+        const hecho = await operarPlan(() => cliente.post(`/catalogo/programas/${id}/modulos`, { modulo_id: aAgregar }));
+        setAAgregar('');
+
+        if (hecho) {
+            // Con un filtro puesto, el módulo nuevo podría no verse.
+            setTexto('');
+            setFiltros({ busqueda: '', estado: '' });
+            mostrarPosicion(posicion);
+        }
+    }
 
     function quitar() {
         const modulo = porQuitar;
@@ -83,7 +125,6 @@ export default function ProgramaDetalle() {
         );
     }
 
-    const plan = programa.modulos ?? [];
     const limiteSelect = opciones.limites?.opciones_select ?? 100;
 
     return (
@@ -91,7 +132,6 @@ export default function ProgramaDetalle() {
             <EncabezadoPagina
                 volverA="/programas"
                 volverTexto="Volver a programas"
-                accionesQueBajan
                 titulo={programa.nombre}
                 extraTitulo={
                     <span
@@ -118,23 +158,22 @@ export default function ProgramaDetalle() {
                         {programa.descripcion && <span className="mt-1 block max-w-md text-sm">{programa.descripcion}</span>}
                     </>
                 }
-                acciones={
-                    <>
-                        <Link to={`/cohortes/nueva?programa_id=${programa.id}`} className="btn btn-primario min-h-9! text-xs">
-                            <Icono nombre="mas" className="h-4 w-4" />
-                            Nueva edición de este programa
-                        </Link>
-                        <Link to={`/reportes?r=ediciones&programa_id=${programa.id}`} className="btn btn-secundario min-h-9! text-xs">
-                            <Icono nombre="reportes" className="h-4 w-4" />
-                            Ver sus ediciones
-                        </Link>
-                        <Link to={`/programas/${programa.id}`} className="btn btn-secundario min-h-9! text-xs">
-                            <Icono nombre="editar" className="h-4 w-4" />
-                            Editar
-                        </Link>
-                    </>
-                }
             />
+
+            <div className="superficie -mt-2 mb-6 flex flex-wrap items-center justify-end gap-3 rounded-2xl p-4 shadow-sm">
+                <Link to={`/cohortes/nueva?programa_id=${programa.id}`} className="btn btn-primario min-h-9! text-xs">
+                    <Icono nombre="mas" className="h-4 w-4" />
+                    Nueva edición de este programa
+                </Link>
+                <Link to={`/reportes?r=ediciones&programa_id=${programa.id}`} className="btn btn-secundario min-h-9! text-xs">
+                    <Icono nombre="reportes" className="h-4 w-4" />
+                    Ver sus ediciones
+                </Link>
+                <Link to={`/programas/${programa.id}`} className="btn btn-secundario min-h-9! text-xs">
+                    <Icono nombre="editar" className="h-4 w-4" />
+                    Editar
+                </Link>
+            </div>
 
             {aviso && (
                 <AvisoError className="my-4">
@@ -147,6 +186,25 @@ export default function ProgramaDetalle() {
                 <Ayuda sobre="el plan de estudio" texto={AYUDAS.planDeEstudio} />
             </div>
 
+            {plan.length > 0 && (
+                <BarraHerramientas
+                    pildoras={ESTADOS_DE_MODULO}
+                    pildoraActiva={filtros.estado}
+                    alSeleccionarPildora={(estado) => cambiarFiltros({ estado })}
+                    busqueda={texto}
+                    placeholder="Buscar módulo por nombre o código…"
+                    alCambiarBusqueda={setTexto}
+                    alBuscar={(busqueda) => cambiarFiltros({ busqueda })}
+                    alLimpiarBusqueda={quitarFiltros}
+                />
+            )}
+
+            {filtrado && (
+                <p className="mb-3 text-xs text-(--color-texto-suave)" role="status">
+                    Para cambiar el orden, quita la búsqueda y el filtro.
+                </p>
+            )}
+
             <div className="mb-6">
                 <TablaDatos
                     caption="Módulos del programa en orden secuencial"
@@ -158,76 +216,91 @@ export default function ProgramaDetalle() {
                         { etiqueta: 'Estado' },
                         { etiqueta: 'Acciones', alinear: 'derecha' },
                     ]}
-                    vacio={plan.length === 0}
+                    vacio={modulosVisibles.length === 0}
                     vacioIcono="modulos"
-                    vacioTitulo="Este programa todavía no tiene módulos"
-                    vacioDescripcion="Agrega módulos desde el selector inferior para armar el plan de estudios."
+                    {...vacioDeLista({
+                        filtrado: plan.length > 0,
+                        quitar: quitarFiltros,
+                        titulo: 'Este programa todavía no tiene módulos',
+                        descripcion: 'Agrega módulos desde el selector inferior para armar el plan de estudios.',
+                    })}
                 >
-                    {plan.map((m, i) => (
-                        <tr key={m.id} className="transition-colors hover:bg-(--color-superficie-2)/60">
-                            <td className="px-6 py-4 text-sm font-bold text-(--color-texto-suave) whitespace-nowrap tabular-nums">
-                                {m.orden ?? i + 1}
-                            </td>
-                            <td className="px-6 py-4 text-sm font-medium text-(--color-texto-suave) whitespace-nowrap">
-                                {m.codigo}
-                            </td>
-                            <td className="px-6 py-4 text-sm font-semibold">
-                                <Link to={`/modulos/${m.id}`} className="hover:text-(--color-acento) hover:underline">
-                                    {m.nombre}
-                                </Link>
-                            </td>
-                            <td className="px-6 py-4 text-sm text-(--color-texto-suave) whitespace-nowrap tabular-nums">
-                                {m.duracion_horas ?? '—'}
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                                <span
-                                    className={
-                                        'inline-flex rounded-md px-2.5 py-1 text-xs font-medium ' +
-                                        (m.estado_comercial === 'abierto'
-                                            ? 'bg-(--color-exito-fondo) text-(--color-exito)'
-                                            : 'bg-(--color-superficie-2) text-(--color-texto-suave)')
-                                    }
-                                >
-                                    {m.estado_label}
-                                </span>
-                            </td>
-                            <td className="px-6 py-4 text-right whitespace-nowrap">
-                                <div className="flex items-center justify-end gap-1.5">
-                                    <button
-                                        type="button"
-                                        title="Subir"
-                                        aria-label={`Subir ${m.nombre}`}
-                                        disabled={guardando || i === 0}
-                                        onClick={() => mover(m, 'subir')}
-                                        className={ACCION_DE_ORDEN}
+                    {paginaModulos.visibles.map((m) => {
+                        const i = plan.indexOf(m);
+
+                        return (
+                            <tr key={m.id} className="transition-colors hover:bg-(--color-superficie-2)/60">
+                                <td className="px-6 py-4 text-sm font-bold text-(--color-texto-suave) whitespace-nowrap tabular-nums">
+                                    {m.orden ?? i + 1}
+                                </td>
+                                <td className="px-6 py-4 text-sm font-medium text-(--color-texto-suave) whitespace-nowrap">
+                                    {m.codigo}
+                                </td>
+                                <td className="px-6 py-4 text-sm font-semibold">
+                                    <Link to={`/modulos/${m.id}`} className="hover:text-(--color-acento) hover:underline">
+                                        {m.nombre}
+                                    </Link>
+                                </td>
+                                <td className="px-6 py-4 text-sm text-(--color-texto-suave) whitespace-nowrap tabular-nums">
+                                    {m.duracion_horas ?? '—'}
+                                </td>
+                                <td className="px-6 py-4 whitespace-nowrap">
+                                    <span
+                                        className={
+                                            'inline-flex rounded-md px-2.5 py-1 text-xs font-medium ' +
+                                            (m.estado_comercial === 'abierto'
+                                                ? 'bg-(--color-exito-fondo) text-(--color-exito)'
+                                                : 'bg-(--color-superficie-2) text-(--color-texto-suave)')
+                                        }
                                     >
-                                        <Icono nombre="subir" className="h-4 w-4" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        title="Bajar"
-                                        aria-label={`Bajar ${m.nombre}`}
-                                        disabled={guardando || i === plan.length - 1}
-                                        onClick={() => mover(m, 'bajar')}
-                                        className={ACCION_DE_ORDEN}
-                                    >
-                                        <Icono nombre="bajar" className="h-4 w-4" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        title="Quitar"
-                                        aria-label={`Quitar ${m.nombre}`}
-                                        disabled={guardando}
-                                        onClick={() => setPorQuitar(m)}
-                                        className={`${ACCION_DE_FILA} ml-1 text-(--color-error) hover:bg-(--color-error-fondo)`}
-                                    >
-                                        <Icono nombre="cerrar" className="h-4 w-4" />
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    ))}
+                                        {m.estado_label}
+                                    </span>
+                                </td>
+                                <td className="px-6 py-4 text-right whitespace-nowrap">
+                                    <div className="flex items-center justify-end gap-1.5">
+                                        <button
+                                            type="button"
+                                            title="Subir"
+                                            aria-label={`Subir ${m.nombre}`}
+                                            disabled={guardando || filtrado || i === 0}
+                                            onClick={() => mover(m, 'subir')}
+                                            className={ACCION_DE_ORDEN}
+                                        >
+                                            <Icono nombre="subir" className="h-4 w-4" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            title="Bajar"
+                                            aria-label={`Bajar ${m.nombre}`}
+                                            disabled={guardando || filtrado || i === plan.length - 1}
+                                            onClick={() => mover(m, 'bajar')}
+                                            className={ACCION_DE_ORDEN}
+                                        >
+                                            <Icono nombre="bajar" className="h-4 w-4" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            title="Quitar"
+                                            aria-label={`Quitar ${m.nombre}`}
+                                            disabled={guardando}
+                                            onClick={() => setPorQuitar(m)}
+                                            className={`${ACCION_DE_FILA} ml-1 text-(--color-error) hover:bg-(--color-error-fondo)`}
+                                        >
+                                            <Icono nombre="cerrar" className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        );
+                    })}
                 </TablaDatos>
+
+                <Paginacion
+                    meta={paginaModulos.meta}
+                    irAPagina={paginaModulos.irAPagina}
+                    cambiarTamano={paginaModulos.cambiarTamano}
+                    sustantivo="módulos"
+                />
             </div>
 
             <h2 className="mb-3 text-xl font-bold">Agregar un módulo</h2>
@@ -259,14 +332,7 @@ export default function ProgramaDetalle() {
                             <button
                                 type="button"
                                 disabled={!aAgregar}
-                                onClick={async () => {
-                                    await operarPlan(() =>
-                                        cliente.post(`/catalogo/programas/${id}/modulos`, {
-                                            modulo_id: aAgregar,
-                                        }),
-                                    );
-                                    setAAgregar('');
-                                }}
+                                onClick={agregar}
                                 className="btn btn-primario"
                             >
                                 <Icono nombre="mas" className="h-4 w-4" />

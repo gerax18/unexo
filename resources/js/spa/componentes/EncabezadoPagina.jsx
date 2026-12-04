@@ -9,8 +9,6 @@ export default function EncabezadoPagina({
     extraTitulo = null,
     acciones = null,
     grande = false,
-    // Con varias acciones: si no caben junto al título, bajan juntas a su propia fila.
-    accionesQueBajan = false,
 }) {
     return (
         <div className="mb-8">
@@ -24,13 +22,7 @@ export default function EncabezadoPagina({
                 </Link>
             )}
 
-            <div
-                className={
-                    accionesQueBajan
-                        ? 'flex flex-wrap items-center justify-between gap-4'
-                        : 'flex flex-col gap-4 md:flex-row md:items-center md:justify-between'
-                }
-            >
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
                     <div className="flex flex-wrap items-center gap-3">
                         <h1
