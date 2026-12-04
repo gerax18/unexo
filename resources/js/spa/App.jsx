@@ -30,6 +30,7 @@ import MatriculaNueva from './paginas/matriculas/MatriculaNueva';
 import MatriculaDetalle from './paginas/matriculas/MatriculaDetalle';
 import ClientesCrm from './paginas/matriculas/ClientesCrm';
 import Reportes from './paginas/reportes/Reportes';
+import CatalogoDetalle from './paginas/CatalogoDetalle';
 import CatalogoPublico from './paginas/CatalogoPublico';
 import Calendario from './paginas/docencia/Calendario';
 import MisClases from './paginas/docencia/MisClases';
@@ -66,6 +67,8 @@ function Rutas() {
                 <Route path="perfil" element={<Perfil />} />
 
                 <Route path="catalogo" element={<CatalogoPublico />} />
+                <Route path="catalogo/programas/:id" element={<CatalogoDetalle tipo="programa" />} />
+                <Route path="catalogo/modulos/:id" element={<CatalogoDetalle tipo="modulo" />} />
                 <Route path="pagos" element={<Pagos />} />
                 <Route
                     path="calendario"
