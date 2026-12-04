@@ -11,8 +11,6 @@ import Paginacion from '../../componentes/Paginacion';
 import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
 import vacioDeLista from '../../componentes/vacioDeLista';
-import Ayuda from '../../componentes/Ayuda';
-import { AYUDAS } from '../../lib/ayudas';
 
 export default function ModulosLista() {
     const { usuario } = useAuth();
@@ -48,7 +46,6 @@ export default function ModulosLista() {
         <section>
             <EncabezadoPagina
                 titulo="Módulos"
-                extraTitulo={<Ayuda sobre="módulos" texto={AYUDAS.modulos} />}
                 acciones={
                     esAdmin && (
                         <Link to="/modulos/nuevo" className="btn btn-primario">

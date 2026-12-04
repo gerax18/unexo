@@ -11,8 +11,6 @@ import TablaDatos from '../../componentes/TablaDatos';
 import useListado from '../../hooks/useListado';
 import vacioDeLista from '../../componentes/vacioDeLista';
 import { formatoFecha } from '../../lib/fechas';
-import Ayuda from '../../componentes/Ayuda';
-import { AYUDAS } from '../../lib/ayudas';
 
 const ESTADOS = [
     { valor: '', etiqueta: 'Todas' },
@@ -62,7 +60,6 @@ export default function EdicionesLista() {
         <section>
             <EncabezadoPagina
                 titulo="Ediciones (Cohortes)"
-                extraTitulo={<Ayuda sobre="ediciones" texto={AYUDAS.ediciones} />}
                 subtitulo="Aperturas de un programa académico en una fecha concreta."
                 acciones={
                     <Link to="/cohortes/nueva" className="btn btn-primario">
