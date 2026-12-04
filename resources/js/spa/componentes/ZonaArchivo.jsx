@@ -12,6 +12,7 @@ export default function ZonaArchivo({
     archivo,
     alCambiar,
     error = null,
+    mensajes = {},
 }) {
     const id = useId();
     const inputRef = useRef(null);
@@ -52,11 +53,11 @@ export default function ZonaArchivo({
             });
 
         if (!tipoOk) {
-            setErrorLocal(`Formato no permitido. Usa: ${accept}`);
+            setErrorLocal(mensajes.formato ?? `Formato no permitido. Usa: ${accept}`);
             return;
         }
         if (seleccionado.size > maxMb * 1024 * 1024) {
-            setErrorLocal(`El archivo supera el máximo permitido de ${maxMb} MB.`);
+            setErrorLocal(mensajes.tamano ?? `El archivo supera el máximo permitido de ${maxMb} MB.`);
             return;
         }
 

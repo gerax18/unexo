@@ -4,10 +4,13 @@ import cliente, { ErrorDeValidacion } from '../../api/cliente';
 import AvisoError from '../../componentes/AvisoError';
 import Campo, { claseControl } from '../../componentes/Campo';
 import Cargador from '../../componentes/Cargador';
+import DialogoConfirmacion from '../../componentes/DialogoConfirmacion';
 import EncabezadoPagina from '../../componentes/EncabezadoPagina';
 import Icono from '../../componentes/Icono';
 import { useToast } from '../../componentes/ToastContext';
+import ZonaArchivo from '../../componentes/ZonaArchivo';
 import useEnfocarError from '../../hooks/useEnfocarError';
+import { cambioDeTemario, MAXIMO_TEMARIO_MB, MENSAJES_TEMARIO } from '../../lib/temario';
 
 const VACIO = {
     codigo: '',
@@ -33,6 +36,10 @@ export default function ModuloFormulario() {
     useEnfocarError(errores, setAviso);
     const [cargando, setCargando] = useState(true);
     const [enviando, setEnviando] = useState(false);
+    const [guardado, setGuardado] = useState({ url: null, enlace: '', esArchivo: false });
+    const [archivo, setArchivo] = useState(null);
+    const [quitar, setQuitar] = useState(false);
+    const [confirmando, setConfirmando] = useState(null);
 
     useEffect(() => {
         let vigente = true;
@@ -53,6 +60,11 @@ export default function ModuloFormulario() {
                         ...VACIO,
                         ...Object.fromEntries(Object.keys(VACIO).map((c) => [c, m[c] ?? ''])),
                     });
+                    setGuardado({
+                        url: m.temario_url,
+                        enlace: m.pdf_temario_url ?? '',
+                        esArchivo: m.tiene_temario_archivo,
+                    });
                 }
             } catch (error) {
                 if (vigente) setAviso(error.message);
@@ -68,20 +80,33 @@ export default function ModuloFormulario() {
 
     const cambiar = (campo) => (e) => setDatos((p) => ({ ...p, [campo]: e.target.value }));
 
-    async function enviar(e) {
+    function alEnviar(e) {
         e.preventDefault();
+        const cambio = cambioDeTemario({ guardado, archivo, quitar, enlace: datos.pdf_temario_url });
+        if (cambio) setConfirmando(cambio);
+        else guardar();
+    }
+
+    async function guardar() {
+        setConfirmando(null);
         setErrores({});
         setAviso(null);
         setEnviando(true);
 
         try {
-            if (editando) {
-                const { data } = await cliente.put(`/catalogo/modulos/${id}`, datos);
-                mostrar(data.mensaje);
-            } else {
-                const { data } = await cliente.post('/catalogo/modulos', datos);
-                mostrar(data.mensaje);
+            const fd = new FormData();
+            Object.entries(datos).forEach(([campo, valor]) => fd.append(campo, valor ?? ''));
+            if (archivo) {
+                fd.delete('pdf_temario_url');
+                fd.append('temario', archivo);
             }
+            if (quitar) fd.append('quitar_temario', '1');
+            if (editando) fd.append('_method', 'PUT');
+
+            const { data } = await cliente.post(editando ? `/catalogo/modulos/${id}` : '/catalogo/modulos', fd, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            mostrar(data.mensaje);
             navegar('/modulos');
         } catch (error) {
             if (error instanceof ErrorDeValidacion) {
@@ -115,7 +140,7 @@ export default function ModuloFormulario() {
             )}
 
             <div className="superficie max-w-3xl overflow-hidden rounded-xl shadow-sm">
-                <form onSubmit={enviar} noValidate className="p-6 sm:p-8">
+                <form onSubmit={alEnviar} noValidate className="p-6 sm:p-8">
                     <div className="mb-2 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
                         <Campo id="codigo" etiqueta="Código" error={errores.codigo} requerido>
                             {(p) => (
@@ -204,12 +229,51 @@ export default function ModuloFormulario() {
                         )}
                     </Campo>
 
-                    <div className="mt-4 mb-2 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-(--color-borde) pt-4 sm:grid-cols-2">
+                    <div className="mt-4 border-t border-(--color-borde) pt-4">
+                        <ZonaArchivo
+                            etiqueta="Temario en PDF"
+                            ayuda={`Un PDF de hasta ${MAXIMO_TEMARIO_MB} MB.`}
+                            accept="application/pdf"
+                            maxMb={MAXIMO_TEMARIO_MB}
+                            esImagen={false}
+                            mensajes={MENSAJES_TEMARIO}
+                            archivo={archivo}
+                            alCambiar={setArchivo}
+                            error={errores.temario}
+                        />
+                        {guardado.esArchivo && !archivo && (
+                            <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+                                {quitar ? (
+                                    <span className="text-(--color-texto-suave)">El archivo se quitará al guardar.</span>
+                                ) : (
+                                    <a
+                                        href={guardado.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-1.5 font-medium text-(--color-acento) hover:underline"
+                                    >
+                                        <Icono nombre="documento" className="h-4 w-4" />
+                                        Ver temario actual
+                                    </a>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setQuitar((v) => !v)}
+                                    className="btn btn-secundario min-h-9! text-xs"
+                                >
+                                    {quitar ? 'Conservar archivo' : 'Quitar temario'}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="mb-2 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
                         <Campo
                             id="pdf_temario_url"
                             etiqueta="URL del PDF del Temario"
                             error={errores.pdf_temario_url}
                             icono="enlace"
+                            ayuda="Solo si no subes un archivo."
                         >
                             {(p) => (
                                 <input
@@ -217,6 +281,7 @@ export default function ModuloFormulario() {
                                     type="url"
                                     maxLength={255}
                                     className={claseControl}
+                                    disabled={Boolean(archivo)}
                                     value={datos.pdf_temario_url}
                                     onChange={cambiar('pdf_temario_url')}
                                 />
@@ -262,6 +327,20 @@ export default function ModuloFormulario() {
                     </div>
                 </form>
             </div>
+
+            <DialogoConfirmacion
+                abierto={confirmando !== null}
+                titulo={confirmando === 'quitar' ? 'Quitar temario' : 'Reemplazar temario'}
+                mensaje={
+                    confirmando === 'quitar'
+                        ? 'El módulo quedará sin temario.'
+                        : 'El temario actual se reemplazará por el nuevo.'
+                }
+                confirmarTexto={confirmando === 'quitar' ? 'Quitar y guardar' : 'Reemplazar y guardar'}
+                peligro={confirmando === 'quitar'}
+                alConfirmar={guardar}
+                alCancelar={() => setConfirmando(null)}
+            />
         </section>
     );
 }

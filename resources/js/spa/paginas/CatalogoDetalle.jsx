@@ -8,6 +8,7 @@ import EstadoDeCatalogo from '../componentes/EstadoDeCatalogo';
 import Icono from '../componentes/Icono';
 import Insignia from '../componentes/Insignia';
 import PortadaCatalogo from '../componentes/PortadaCatalogo';
+import TemarioDelModulo from '../componentes/TemarioDelModulo';
 import { formatoFecha } from '../lib/fechas';
 
 const bolivianos = (monto) =>
@@ -72,8 +73,13 @@ function GrupoDelModulo({ grupo, rol }) {
     );
 }
 
-function InformacionDeModulo({ modulo, grupos, rol }) {
-    const vacio = !modulo.descripcion && !modulo.prerrequisito && !modulo.pdf_temario_url && grupos.length === 0;
+function InformacionDeModulo({ modulo, grupos, rol, alCambiar }) {
+    const vacio =
+        !modulo.descripcion &&
+        !modulo.prerrequisito &&
+        !modulo.temario_url &&
+        !modulo.puede_editar_temario &&
+        grupos.length === 0;
 
     return (
         <div className="space-y-4">
@@ -83,16 +89,8 @@ function InformacionDeModulo({ modulo, grupos, rol }) {
                     <Dato rotulo="Prerrequisito">{modulo.prerrequisito}</Dato>
                 </dl>
             )}
-            {modulo.pdf_temario_url && (
-                <a
-                    href={modulo.pdf_temario_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-(--color-acento) hover:underline"
-                >
-                    <Icono nombre="documento" className="h-4 w-4" />
-                    Temario PDF
-                </a>
+            {(modulo.temario_url || modulo.puede_editar_temario) && (
+                <TemarioDelModulo modulo={modulo} alCambiar={alCambiar} />
             )}
             {grupos.map((g) => (
                 <GrupoDelModulo key={g.id} grupo={g} rol={rol} />
@@ -102,7 +100,7 @@ function InformacionDeModulo({ modulo, grupos, rol }) {
     );
 }
 
-function Modulos({ modulos, rol }) {
+function Modulos({ modulos, rol, alCambiar }) {
     const verbo = rol === 'docente' ? 'Dictas' : 'Cursas';
 
     return (
@@ -137,7 +135,7 @@ function Modulos({ modulos, rol }) {
                                 )}
                             </summary>
                             <div className="border-t border-(--color-borde) px-4 py-3">
-                                <InformacionDeModulo modulo={m} grupos={m.grupos ?? []} rol={rol} />
+                                <InformacionDeModulo modulo={m} grupos={m.grupos ?? []} rol={rol} alCambiar={alCambiar} />
                             </div>
                         </details>
                     ))}
@@ -157,20 +155,29 @@ export default function CatalogoDetalle({ tipo }) {
     const [datos, setDatos] = useState(null);
     const [aviso, setAviso] = useState(null);
 
+    const ruta = `/catalogo-publico/${tipo === 'programa' ? 'programas' : 'modulos'}/${id}`;
+
+    // Tras cambiar un temario se vuelven a pedir los datos sin cerrar lo que está abierto.
+    const recargar = () =>
+        cliente
+            .get(ruta)
+            .then(({ data }) => setDatos(data))
+            .catch((e) => setAviso(e.message));
+
     useEffect(() => {
         let vigente = true;
         setDatos(null);
         setAviso(null);
 
         cliente
-            .get(`/catalogo-publico/${tipo === 'programa' ? 'programas' : 'modulos'}/${id}`)
+            .get(ruta)
             .then(({ data }) => vigente && setDatos(data))
             .catch((e) => vigente && setAviso(e.message));
 
         return () => {
             vigente = false;
         };
-    }, [tipo, id]);
+    }, [ruta]);
 
     const volver = (
         <div className="mb-3">
@@ -284,10 +291,10 @@ export default function CatalogoDetalle({ tipo }) {
             </div>
 
             {esPrograma ? (
-                <Modulos key={datos.id} modulos={datos.modulos} rol={rol} />
+                <Modulos key={datos.id} modulos={datos.modulos} rol={rol} alCambiar={recargar} />
             ) : (
                 <div className="superficie rounded-xl p-4 shadow-sm">
-                    <InformacionDeModulo modulo={datos} grupos={datos.grupos} rol={rol} />
+                    <InformacionDeModulo modulo={datos} grupos={datos.grupos} rol={rol} alCambiar={recargar} />
                     {datos.grupos.length === 0 && esAdmin && (
                         <p className="mt-4 text-sm text-(--color-texto-suave)">Sin grupo abierto.</p>
                     )}
